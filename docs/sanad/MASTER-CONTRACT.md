@@ -13,7 +13,7 @@ Existing API command entry remains /api/sanad/command, with UUID idempotency key
 - report: patient submits {title:string<=200,from:ISOdate,to:ISOdate,audience:'personal'|'clinician',selectedSources:[{recordId:UUID,version:positiveInt}]<=30,status:'draft'|'ready'}. Server verifies and builds source snapshot/facts; never accepts client-authored clinical metrics. Max90day window; private until explicit share.
 - copilotDraft: {text:string<=6000,status:'draft'}; only own draft; no assistant response generation.
 - supportContact: {name:string<=100,relationship:'family'|'friend'|'guardian'|'other',phone?:string<=40,note?:string<=1000}; a contact does not create identity/authority/access.
-- journal existing free/guided bodies gain optional tags:string[<=8],emotion:sixenum,mediaIds:UUID[<=5]. Original text and version semantics retained.
+- journal existing free/guided bodies gain optional tags:string[<=8],emotionTag:sixenum,mediaIds:UUID[<=5]. Original text and version semantics retained.
 - message existing typed categories/text/status gains mediaIds:UUID[<=1], optional text if actual committed voice media attached; original voice metadata validated server-side. Existing synthetic marker not silently reclassified as real delivery.
 
 ## Authority bodies (patient save forbidden)
