@@ -2,6 +2,7 @@ import type {Metadata,Viewport} from 'next';
 import {cookies} from 'next/headers';
 import {SanadApp} from '@/components/sanad/SanadApp';
 import './sanad.css';
+import './master.css';
 
 export const metadata: Metadata = {title: 'MindCare Aftercare · Votre espace personnel', robots: {index: false, follow: false}, manifest:'/sanad/manifest.webmanifest', icons:{icon:'/sanad/icon.svg',apple:'/sanad/icon.svg'}};
 export default async function SanadPage() {

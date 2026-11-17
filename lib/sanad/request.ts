@@ -3,11 +3,12 @@ export function requireSameOrigin(request: Request, localDevelopment=false) {
   const origin=request.headers.get('origin');
   if (origin !== url.origin) {
     // Next normalizes loopback NextRequest URLs to localhost. This exception is
-    // limited to the local dev server and still requires the actual Host match.
+    // limited to dev or the explicit synthetic harness and requires the actual Host match.
     let loopback=false;
     try {
       const incoming=new URL(origin || '');
-      loopback=localDevelopment && url.hostname==='localhost' && incoming.hostname==='127.0.0.1'
+      const isolated=process.env.SANAD_MODE==='synthetic'&&process.env.SANAD_ISOLATED_QUALIFICATION==='synthetic';
+      loopback=(localDevelopment||isolated) && url.hostname==='localhost' && incoming.hostname==='127.0.0.1'
         && incoming.protocol===url.protocol && incoming.port===url.port
         && request.headers.get('host')===incoming.host;
     } catch { /* Missing, null or malformed origins fail closed. */ }

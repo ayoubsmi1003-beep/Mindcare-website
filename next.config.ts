@@ -2,6 +2,7 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   async redirects() {
     return [{source:'/',has:[{type:'host',value:'sanad-mindcare.vercel.app'}],destination:'/sanad',permanent:false}];
   },

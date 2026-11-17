@@ -6,7 +6,7 @@ export type ResourceId = 'breathing' | 'grounding' | 'sleep' | 'prepare';
 export type Body = Record<string, unknown>;
 export type SanadRecord = {id: string; kind: string; body: Body; version: number; createdAt: string; updatedAt: string};
 export type Share = {id: string; recordId: string; recordVersion: number; sharedAt: string; revokedAt: string | null};
-export type PatientState = {profile: {id: string; displayName: string; locale: Locale}; records: SanadRecord[]; shares: Share[];sessionSummary?:{activeCount:number;otherCount:number;currentExpiresAt:string}};
+export type PatientState = {profile: {id: string; displayName: string; locale: Locale;role?:'patient'|'recipient'}; capabilities?:{role?:'patient'|'recipient';assistant?:'disabled';mode?:'synthetic'};records: SanadRecord[]; shares: Share[];sessionSummary?:{activeCount:number;otherCount:number;currentExpiresAt:string}};
 export type Screen = 'today' | 'followup' | 'chat' | 'resources' | 'space' | 'checkin' | 'treatment' | 'appointments' | 'messages' | 'help' | 'journal' | 'weekly' | 'thought' | 'notifications' | 'history' | 'patterns' | 'events' | 'constellation' | 'reports' | 'atlas' | 'letters' | 'rooms' | 'missions' | 'blueprint' | 'support' | 'navigator' | 'vault';
 export type SanadContext = {
   state: PatientState; locale: Locale; setLocale: (locale: Locale) => void; t: (key: CopyKey) => string;
@@ -40,6 +40,8 @@ export function Options({label, options, value, onChange}: {label: string; optio
 }
 export function ShareControl({record}: {record: SanadRecord}) {
   const {state,t,command,busy,locale,go} = useSanad();
+  const allowed=['journal','conversation','preparation','message','blueprint','missionResponse','personalEvent','letter','atlas','roomSession','report'].includes(record.kind)&&record.body.status!=='draft'&&(record.kind!=='message'||record.body.status==='sent')&&(record.kind!=='roomSession'||record.body.status==='completed')&&(record.kind!=='report'||record.body.status==='ready'&&record.body.audience==='clinician')&&!(record.kind==='personalEvent'&&typeof record.body.approvedBy==='string');
+  if(!allowed)return null;
   const share = state.shares.find(share => share.recordId === record.id && share.recordVersion === record.version && !share.revokedAt);
   const withdrawn=state.shares.some(item=>item.recordId===record.id&&item.recordVersion===record.version&&!!item.revokedAt);
   const olderShared=state.shares.some(share=>share.recordId===record.id&&share.recordVersion!==record.version&&!share.revokedAt);

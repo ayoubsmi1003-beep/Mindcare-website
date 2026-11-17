@@ -1,0 +1,10 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import {useSanad} from './core';
+import {writingText,type WritingKey} from '@/lib/sanad/i18n/writing';
+export function StoredAttachment({id,index,path}:{id:string;index:number;path?:string}){
+ const {locale}=useSanad(),w=(key:WritingKey)=>writingText(locale,key);const [preview,setPreview]=useState<{url:string;type:string}|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(false);const active=useRef<AbortController|null>(null),url=useRef('');
+ useEffect(()=>()=>{active.current?.abort();if(url.current)URL.revokeObjectURL(url.current);},[]);
+ async function open(){if(loading||preview)return;const abort=new AbortController();active.current=abort;setLoading(true);setError(false);try{const response=await fetch(path||`/api/sanad/media/${id}`,{credentials:'same-origin',cache:'no-store',signal:abort.signal});const type=response.headers.get('content-type')?.split(';')[0].trim()||'';if(!response.ok||!['image/jpeg','image/png','image/webp','audio/webm','audio/mp4','audio/ogg','audio/wav','audio/mpeg'].includes(type))throw Error('MEDIA_UNAVAILABLE');const blob=await response.blob();if(blob.size===0||blob.size>10*1024*1024)throw Error('MEDIA_UNAVAILABLE');if(abort.signal.aborted)return;url.current=URL.createObjectURL(blob);setPreview({url:url.current,type});}catch{if(!abort.signal.aborted)setError(true);}finally{if(!abort.signal.aborted)setLoading(false);}}
+ return <div className="mx-writing-attachment"><a href={path||`/api/sanad/media/${id}`} target="_blank" rel="noreferrer">{w('attachments')} {index+1}</a>{!preview&&<button className="sn-text-button" type="button" disabled={loading} onClick={()=>void open()}>{w(loading?'loading':'preview')}</button>}{preview&&(preview.type.startsWith('audio/')?<audio controls src={preview.url} preload="metadata" aria-label={`${w('voice')} ${index+1}`}/>:<img src={preview.url} alt={`${w('attachments')} ${index+1}`} loading="lazy"/>)}{error&&<p role="status">{w('mediaError')}</p>}</div>;
+}

@@ -12,7 +12,7 @@ export class VaultError extends Error {
   constructor(public readonly code: ErrorCode) { super(code); this.name = 'VaultError'; }
 }
 type Row = {id: string; owner: string; generation: string; iv: Uint8Array<ArrayBuffer>; cipher: ArrayBuffer};
-type Header = Row & {salt: Uint8Array<ArrayBuffer>};
+type Header = Row & {salt: Uint8Array<ArrayBuffer>;locator?:Pick<Row,'iv'|'cipher'>};
 type Session = {owner: string; hash: string; key: CryptoKey; generation: string; last: number};
 const LIMIT = 64 * 1024 * 1024, IDLE = 5 * 60 * 1000, VERSION = 1;
 const encoder = new TextEncoder();
@@ -72,7 +72,7 @@ async function encrypt(key: CryptoKey, owner: string, id: string, bytes: ArrayBu
   const iv = crypto.getRandomValues(new Uint8Array(12));
   return {iv, cipher:await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(owner,id)},key,bytes)};
 }
-async function decrypt(key: CryptoKey, owner: string, id: string, row: Row): Promise<ArrayBuffer> {
+async function decrypt(key: CryptoKey, owner: string, id: string, row: Pick<Row,'iv'|'cipher'>): Promise<ArrayBuffer> {
   try { return await crypto.subtle.decrypt({name:'AES-GCM',iv:row.iv,additionalData:aad(owner,id)},key,row.cipher); }
   catch { throw new VaultError('CORRUPT'); }
 }
@@ -84,7 +84,9 @@ export async function createVault(owner: string, phrase: string): Promise<void> 
   const revision = lockRevision;
   const id = await hash(owner), salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await derive(phrase,salt), generation = crypto.randomUUID();
-  const header: Header = {id,owner:id,salt,generation,...await encrypt(key,owner,'vault-header',encoder.encode('sanad-vault-v1').buffer)};
+  const locator=await encrypt(key,'',id+'-owner',encoder.encode(owner).buffer);
+  const header: Header = {id,owner:id,salt,generation,locator,...await encrypt(key,owner,'vault-header',encoder.encode('sanad-vault-v1').buffer)};
+  if (revision !== lockRevision) throw new VaultError('LOCKED');
   const db = await database();
   try { await new Promise<void>((resolve,reject) => {
     const tx = db.transaction('vaults','readwrite'); const q = tx.objectStore('vaults').add(header);
@@ -193,4 +195,28 @@ export async function removeDraft(owner: string, id: string): Promise<void> {
 }
 export async function clearVault(owner: string): Promise<void> {
   const s = active(owner); await mutate(s,'clear'); if (session === s) lockVault();
+}
+/** Recover an opaque owner only after decrypting it; fresh offline reload needs no account cache. */
+export async function unlockStoredVault(phrase:string):Promise<string> {
+  supported();phraseCheck(phrase);lockVault();const revision=lockRevision;
+  for(const header of await rows<Header>('vaults')) {
+    if(!header.locator)continue;
+    try {
+      const key=await derive(phrase,header.salt);
+      const owner=new TextDecoder().decode(await decrypt(key,'',header.id+'-owner',header.locator));
+      if(await hash(owner)!==header.id||new TextDecoder().decode(await decrypt(key,owner,'vault-header',header))!=='sanad-vault-v1')continue;
+      if(revision!==lockRevision)throw new VaultError('LOCKED');
+      session={owner,hash:header.id,key,generation:header.generation,last:Date.now()};active(owner);return owner;
+    } catch(error) { if(revision!==lockRevision||error instanceof VaultError&&error.code==='LOCKED')throw new VaultError('LOCKED'); }
+  }
+  throw new VaultError('UNLOCK_FAILED');
+}
+/** Explicit sign-out forgets this owner's ciphertext even if its key is already locked. */
+export async function forgetVault(owner:string):Promise<void> {
+  supported();validId(owner);lockVault();const ownerHash=await hash(owner),db=await database();
+  try {await new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction(['vaults','drafts'],'readwrite'),drafts=tx.objectStore('drafts'),all=drafts.getAll();
+    all.onsuccess=()=>{for(const row of all.result as Row[])if(row.owner===ownerHash)drafts.delete(row.id);tx.objectStore('vaults').delete(ownerHash);};
+    tx.oncomplete=()=>resolve();tx.onabort=()=>reject(storageError(tx.error));
+  });}finally{db.close();}
 }
