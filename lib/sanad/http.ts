@@ -3,11 +3,12 @@ import { z } from 'zod';
 import { CommandSchema, PasswordSchema, SignInSchema } from './commands';
 import { readJson, requireSameOrigin } from './request';
 import * as database from './server';
-import { scenarioReply } from './contracts/provider';
+import { RecordsQuerySchema } from './master-contract';
+import {dispatchBridgeOutbox} from './server/bridge';
 
 const cookieName = 'sanad_session';
 const privateHeaders = { 'Cache-Control':'private, no-store, max-age=0', 'Pragma':'no-cache', 'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'no-referrer' };
-const statuses: Record<string,number> = {UNAUTHENTICATED:401,FORBIDDEN:403,INVALID_INPUT:400,CONFLICT:409,RATE_LIMITED:429,UNAVAILABLE:503,UNSUPPORTED_PROVIDER:503};
+const statuses: Record<string,number> = {UNAUTHENTICATED:401,FORBIDDEN:403,INVALID_INPUT:400,CONFLICT:409,RATE_LIMITED:429,UNAVAILABLE:503,UNSUPPORTED_PROVIDER:503,ASSISTANT_NOT_CONFIGURED:503};
 function json(value: unknown, status=200) { return NextResponse.json(value,{status,headers:privateHeaders}); }
 function token(request:NextRequest) { const value=request.cookies.get(cookieName)?.value; if (!value || !/^[A-Za-z0-9_-]{43}$/.test(value)) throw new Error('UNAUTHENTICATED'); return value; }
 function errorResponse(error:unknown) {
@@ -48,30 +49,12 @@ export function password(request:NextRequest) { return safe(async()=>{
 export function command(request:NextRequest) { return safe(async()=>{
   requireSameOrigin(request,process.env.NODE_ENV==='development');
   const current=token(request);
-  const input=CommandSchema.parse(await readJson(request));
+  const input=CommandSchema.parse(await readJson(request,131072));
   if (input.action==='revokeOtherSessions') return json(await database.revokeOtherSessions(current,input.idempotencyKey));
-  if (input.action==='share') return json({share:await database.setShare(current,input)});
-  if (input.action==='save') return json({record:await database.saveRecord(current,input)});
-  // Patient data never reaches an SDK or network provider. The environment cannot enable one.
-  if (process.env.SANAD_PATIENT_PROVIDER && process.env.SANAD_PATIENT_PROVIDER!=='scenario') throw new Error('UNSUPPORTED_PROVIDER');
-  const prior=await database.getReceipt(current,input.idempotencyKey);
-  if (prior) {
-    const messages=Array.isArray(prior.body.messages)?prior.body.messages:[];
-    const previous=messages.at(-2);
-    if(prior.kind!=='conversation' || previous?.role!=='user' || previous.text!==input.text || (input.locale!==undefined && previous.locale!==input.locale) ||
-      (input.conversationId ? input.conversationId!==prior.id || prior.version===1 : prior.version!==1)) throw new Error('CONFLICT');
-    return json({record:prior});
-  }
-  const snapshot=await database.getState(current);
-  const conversation=input.conversationId ? snapshot.records.find(record=>record.id===input.conversationId && record.kind==='conversation') : undefined;
-  if (input.conversationId && !conversation) throw new Error('FORBIDDEN');
-  const history=Array.isArray(conversation?.body.messages) ? conversation.body.messages : [];
-  if (history.length>=100) throw new Error('RATE_LIMITED');
-  const reply=await scenarioReply(input.text,{signal:request.signal,locale:input.locale ?? snapshot.profile.locale,timeoutMs:5000});
-  const at=new Date().toISOString();
-  const body={scenario:true,messages:[...history,{role:'user',text:input.text,at,locale:input.locale ?? snapshot.profile.locale},{role:'assistant',text:reply.text,at}],origin:reply.origin};
-  const record=await database.saveRecord(current,{kind:'conversation',id:conversation?.id,expectedVersion:conversation?.version,idempotencyKey:input.idempotencyKey,body});
-  return json({record});
+  if (input.action==='share') {const share=await database.setShare(current,input);await dispatchBridgeOutbox().catch(()=>{});return json({share});}
+  if (input.action==='save') {const record=await database.saveRecord(current,input);if(input.kind==='message'&&record.body.status==='sent')await dispatchBridgeOutbox().catch(()=>{});return json({record});}
+  await database.resolveSession(current).then(profile=>{if(!profile) throw new Error('UNAUTHENTICATED');});
+  throw new Error('ASSISTANT_NOT_CONFIGURED');
 }); }
 
 const documentCopy={
@@ -85,4 +68,26 @@ export function document(request:NextRequest,id:string) { return safe(async()=>{
   const record=snapshot.records.find(record=>record.id===id && record.kind==='document' && record.body.shared===true && record.body.contentKey==='welcome');
   if(!record) throw new Error('FORBIDDEN');
   return new NextResponse(documentCopy[snapshot.profile.locale],{headers:{...privateHeaders,'Content-Type':'text/plain; charset=utf-8','Content-Disposition':'attachment; filename="sanad-demo.txt"','Content-Security-Policy':"default-src 'none'; sandbox"}});
+}); }
+
+export function bootstrap(request:NextRequest) { return safe(async()=>json(await database.getBootstrap(token(request)))); }
+export function delivery(request:NextRequest) { return safe(async()=>json(await database.bridgeDelivery(token(request)))); }
+export function retryDelivery(request:NextRequest) { return safe(async()=>{
+ requireSameOrigin(request,process.env.NODE_ENV==='development');if(!await database.resolveSession(token(request)))throw new Error('UNAUTHENTICATED');
+ await database.bridgeDelivery(token(request));await dispatchBridgeOutbox();return json({ok:true});
+}); }
+export function ownerSnapshot(request:NextRequest,id:string) { return safe(async()=>{
+ const query=z.object({version:z.coerce.number().int().positive().max(2147483647)}).strict().parse(Object.fromEntries(new URL(request.url).searchParams));
+ return json(await database.ownerSnapshot(token(request),z.uuid().parse(id),query.version));
+}); }
+export function exportData(request:NextRequest) { return safe(async()=>json(await database.exportOwnerData(token(request)))); }
+export function period(request:NextRequest) { return safe(async()=>{
+  const query=z.object({from:z.iso.date(),to:z.iso.date()}).strict().refine(value=>value.to>=value.from&&Date.parse(value.to)-Date.parse(value.from)<=89*86400000).parse(Object.fromEntries(new URL(request.url).searchParams));
+  return json(await database.dailyObservations(token(request),query.from,query.to));
+}); }
+export function records(request:NextRequest) { return safe(async()=>json(await database.listRecords(token(request),RecordsQuerySchema.parse(Object.fromEntries(new URL(request.url).searchParams))))); }
+
+export function reportSnapshot(request:NextRequest,id:string) { return safe(async()=>{
+  const query=z.object({version:z.coerce.number().int().positive().max(2147483647)}).strict().parse(Object.fromEntries(new URL(request.url).searchParams));
+  return json(await database.getReportSnapshot(token(request),z.uuid().parse(id),query.version));
 }); }

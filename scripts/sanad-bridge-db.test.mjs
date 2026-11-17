@@ -1,0 +1,93 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+import {mkdtemp,readFile,rm,mkdir,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {randomUUID,randomBytes,createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {createServer} from 'node:net';
+import {createServer as createHttpServer} from 'node:http';
+import {configureSyntheticMedia} from '../lib/sanad/server/media.ts';
+import {NextRequest} from 'next/server.js';
+import {configureSyntheticBridge,bridgeHttp,bridgeSignature,verifyBridgeRequest,closeBridgeDatabase,dispatchBridgeOutbox} from '../lib/sanad/server/bridge.ts';
+
+test('isolated native PG V2: trusted role/binding, authority, exact source withdrawal, outbox and human read',async()=>{
+ const bin='C:/Program Files/PostgreSQL/18/bin',dir=await mkdtemp(join(tmpdir(),'sanad-bridge-'));
+ const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;await new Promise(r=>server.close(r));
+ const run=(name,args)=>execFileSync(join(bin,name+'.exe'),args,{windowsHide:true,stdio:'ignore',timeout:180000});
+ let admin,runtime,bridge,started=false;
+ try{
+ run('initdb',['-D',join(dir,'data'),'-U','postgres','-A','trust','--no-sync','--no-locale','-E','UTF8']);run('pg_ctl',['-D',join(dir,'data'),'-l',join(dir,'log'),'-o',`-h 127.0.0.1 -p ${port}`,'-w','start']);started=true;
+ admin=new pg.Client({host:'127.0.0.1',port,user:'postgres',database:'postgres'});await admin.connect();await admin.query('create database sanad_bridge_test');await admin.end();
+ admin=new pg.Client({host:'127.0.0.1',port,user:'postgres',database:'sanad_bridge_test'});await admin.connect();
+ for(const file of ['001_synthetic.sql','002_function_privileges.sql','003_clinic_replies.sql'])await admin.query(await readFile(new URL('../db/sanad/'+file,import.meta.url),'utf8'));
+ for(const file of ['004_lavender.sql','005_master.sql','006_media.sql','007_bridge.sql','008_daily.sql','009_support.sql']){await admin.query('begin');try{await admin.query(await readFile(new URL('../db/sanad/'+file,import.meta.url),'utf8'));await admin.query('commit');}catch(e){await admin.query('rollback');throw e;}}
+ const instance=randomUUID(),patient=randomUUID(),other=randomUUID(),clinic=randomUUID(),binding=randomUUID(),doctor=randomUUID(),token=randomBytes(32).toString('hex'),otherToken=randomBytes(32).toString('hex');
+ await admin.query("insert into sanad.environment values(true,$1,'synthetic',now())",[instance]);
+ const hash='scrypt$16384$'+'a'.repeat(32)+'$'+'b'.repeat(128);
+ for(const [id,phone,tok] of [[patient,'+447700900001',token],[other,'+447700900002',otherToken]]){await admin.query("insert into sanad.profiles(id,phone,display_name,locale,password_hash) values($1,$2,'Fictional','fr',$3)",[id,phone,hash]);await admin.query("insert into sanad.sessions(token_hash,patient_id,credential_version,expires_at) values($1,$2,1,now()+interval '1 hour')",[tok,id]);}
+ process.env.SANAD_MODE='synthetic';const key=randomBytes(32).toString('hex');configureSyntheticBridge({instanceId:instance,clinicId:clinic,secret:key,databaseUrl:`postgresql://sanad_bridge@127.0.0.1:${port}/sanad_bridge_test`,clinicUrl:'http://127.0.0.1:65000/'});
+ const signed=(path,body,change={})=>{const raw=JSON.stringify(body),stamp=String(Math.floor(Date.now()/1000));return new NextRequest('http://127.0.0.1:3000'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Sanad-Clinic':clinic,'X-Sanad-Timestamp':stamp,'X-Sanad-Signature':bridgeSignature(key,stamp,path,raw),...change},body:raw});};
+ const authRequest=signed('/api/sanad/bridge/binding',{});assert.equal((await bridgeHttp(new NextRequest(authRequest.url,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}),'binding')).status,401);
+ const old=signed('/api/sanad/bridge/binding',{}, {'X-Sanad-Timestamp':'1000000000','X-Sanad-Signature':bridgeSignature(key,'1000000000','/api/sanad/bridge/binding','{}')});assert.equal((await bridgeHttp(old,'binding')).status,401);
+ await admin.query('alter role sanad_runtime login');await admin.query('alter role sanad_bridge login');
+ runtime=new pg.Client({host:'127.0.0.1',port,user:'sanad_runtime',database:'sanad_bridge_test'});bridge=new pg.Client({host:'127.0.0.1',port,user:'sanad_bridge',database:'sanad_bridge_test'});await runtime.connect();await bridge.connect();
+ const gate=async(action,q,c=clinic)=>(await bridge.query('select sanad.bridge_gate($1,$2,$3,$4) value',[instance,c,action,q])).rows[0].value;
+ const patientGate=async(name,args,t=token)=>(await runtime.query(`select sanad.${name}(${[instance,t,...args].map((_,i)=>'$'+(i+1)).join(',')}) value`,[instance,t,...args])).rows[0].value;
+ const save=(kind,body,id=null,expected=null)=>patientGate('save_record',[kind,id,expected,randomUUID(),body]);
+ const share=(record,value=true)=>patientGate('set_share',[record.id,record.version,value,randomUUID()]);
+ const controls={bindingId:binding,patientId:patient,consentVersion:1,relationship:'self',verifiedBy:doctor,revoked:false};
+ await assert.rejects(gate('binding',controls),/FORBIDDEN/);
+ await admin.query('select sanad.operator_register_clinic($1,$2)',[instance,clinic]);assert.equal((await bridgeHttp(signed('/api/sanad/bridge/binding',controls),'binding')).status,200);await gate('binding',controls);
+ await assert.rejects(bridge.query('select * from sanad.records'),/permission denied/);await assert.rejects(bridge.query('select sanad.operator_register_clinic($1,$2)',[instance,randomUUID()]),/permission denied/);
+ await assert.rejects(runtime.query('select sanad.bridge_gate($1,$2,$3,$4)',[instance,clinic,'binding',controls]),/permission denied/);
+ const recipient=(await admin.query('select sanad.operator_provision_recipient($1,$2,$3,$4,$5,$6) id',[instance,'+447700900003','Fictional guardian','fr',hash,'Independently checked synthetic identity'])).rows[0].id;
+ await assert.rejects(gate('binding',{...controls,bindingId:randomUUID(),patientId:recipient}),/FORBIDDEN/);
+ const relation=await patientGate('support_command',[{action:'invite',recipientId:recipient,relationship:'guardian',purpose:'care-coordination',idempotencyKey:randomUUID()}]);
+ const supportList=await bridgeHttp(signed('/api/sanad/bridge/support',{bindingId:binding,patientId:patient,action:'list'}),'support');assert.equal(supportList.status,200);assert.equal((await supportList.json()).relationships[0].id,relation.id);
+ const verification={bindingId:binding,patientId:patient,action:'verify',relationshipId:relation.id,clinicianId:doctor,evidenceRef:'Fictional evidence inspected independently',scopes:['care-coordination']};const verifiedResponse=await bridgeHttp(signed('/api/sanad/bridge/support',verification),'support');assert.equal(verifiedResponse.status,200);assert.equal((await verifiedResponse.json()).verifiedBy,doctor);
+ await assert.rejects(gate('support',{...verification,patientId:other}),/FORBIDDEN/);
+ const event=(id,version,kind,body,state='shared')=>({schemaVersion:2,eventId:randomUUID(),patientId:patient,bindingId:binding,objectId:id,version,effectiveAt:new Date().toISOString(),emittedAt:new Date().toISOString(),source:'mindcare',correlationId:randomUUID(),shareState:state,object:{kind,body}});
+ const missionBody={title:'Fictional mission',purpose:'Rest',instructions:'Try briefly',status:'published',approvedBy:doctor,publishedAt:new Date().toISOString()};
+ const mission=randomUUID(),first=event(mission,1,'mission',missionBody);
+ assert.equal((await bridgeHttp(signed('/api/sanad/bridge',first),'ingest')).status,200);assert.equal((await gate('ingest',first)).status,'duplicate');
+ const signedHeaders=signed('/api/sanad/bridge',first).headers;assert.throws(()=>verifyBridgeRequest(signedHeaders,'/api/sanad/bridge/read',JSON.stringify(first)),/UNAUTHENTICATED/);assert.throws(()=>verifyBridgeRequest(signedHeaders,'/api/sanad/bridge',JSON.stringify(first)+' '),/UNAUTHENTICATED/);
+ await assert.rejects(gate('ingest',{...first,object:{kind:'mission',body:{...missionBody,title:'Forged'}}}),/CONFLICT/);
+ await assert.rejects(gate('ingest',event(mission,1,'mission',{...missionBody,title:'Changed'})),/CONFLICT/);
+ await assert.rejects(gate('ingest',event(randomUUID(),1,'mission',{...missionBody,extra:true})),/INVALID_INPUT/);
+ await assert.rejects(gate('ingest',{...event(randomUUID(),1,'mission',missionBody),patientId:other}),/FORBIDDEN/);
+ await assert.rejects(gate('ingest',{...event(randomUUID(),1,'mission',missionBody),source:'sanad'}),/INVALID_INPUT|FORBIDDEN/);
+ const now=new Date().toISOString();for(const [kind,body] of Object.entries({carePlan:{title:'Care',text:'Published directions',status:'published',approvedBy:doctor,publishedAt:now},doctorNote:{text:'Approved note',status:'published',approvedBy:doctor,publishedAt:now},treatment:{name:'Fictional treatment',status:'active',validFrom:now,validUntil:null,schedule:['08:00'],asNeeded:false,remindersAuthorizedUntil:null,sourceVersion:1,sourceUpdatedAt:now,approvedBy:doctor,publishedAt:now},appointment:{startsAt:now,status:'confirmed',confirmedAt:now,sourceVersion:now,sourceUpdatedAt:now,approvedBy:doctor,publishedAt:now}})){assert.equal((await gate('ingest',event(randomUUID(),1,kind,body))).status,'applied');await assert.rejects(gate('ingest',event(randomUUID(),1,kind,{...body,unknown:true})),/INVALID_INPUT/);}
+ const second=event(mission,3,'mission',{...missionBody,title:'Third'});await gate('ingest',second);assert.equal((await gate('ingest',event(mission,2,'mission',{...missionBody,title:'Second'}))).status,'stale');
+ await gate('ingest',event(mission,3,'mission',second.object.body,'revoked'));await assert.rejects(gate('ingest',event(mission,3,'mission',second.object.body)),/FORBIDDEN/);
+ const withdrawnFirst=randomUUID();await gate('ingest',event(withdrawnFirst,5,'mission',missionBody,'revoked'));await assert.rejects(gate('ingest',event(withdrawnFirst,4,'mission',missionBody)),/FORBIDDEN/);
+ const milestone=event(randomUUID(),1,'personalEvent',{type:'milestone',title:'Published milestone',detail:'',happenedOn:'2026-11-17',category:'achievement',tags:[],approvedBy:doctor,publishedAt:now});await gate('ingest',milestone);
+ await assert.rejects(save('personalEvent',milestone.object.body,milestone.objectId,1),/FORBIDDEN/);
+ const journal=await save('journal',{format:'free',status:'saved',text:'Original synthetic exact revision'});await share(journal);
+ const report=await save('report',{title:'Clinical summary',from:'2026-11-01',to:'2026-11-17',audience:'clinician',selectedSources:[{recordId:journal.id,version:1}],status:'ready'});
+ const source={bindingId:binding,patientId:patient,reportId:report.id,reportVersion:1,recordId:journal.id,version:1};await assert.rejects(gate('sources',source),/FORBIDDEN/);await share(report);
+ await save('journal',{...journal.body,text:'Later private change'},journal.id,1);assert.equal((await gate('sources',source)).body.text,journal.body.text);
+ await assert.rejects(gate('sources',{...source,version:2}),/FORBIDDEN/);
+ assert.equal((await patientGate('get_bridge_delivery',[])).find(x=>x.recordId===report.id).readAt,null);
+ const pending=await gate('pending',{});const outgoing=pending.find(x=>x.envelope.objectId===report.id);assert.ok(outgoing);
+ await gate('ack',{schemaVersion:2,eventId:outgoing.eventId,correlationId:outgoing.envelope.correlationId,status:'applied',technicalOnly:true});
+ assert.equal((await patientGate('get_bridge_delivery',[])).find(x=>x.recordId===report.id).readAt,null);
+ await gate('read',{bindingId:binding,patientId:patient,objectId:report.id,version:1,readAt:new Date().toISOString()});assert.ok((await patientGate('get_bridge_delivery',[])).find(x=>x.recordId===report.id).readAt);
+ const review=event(randomUUID(),1,'review',{sourceId:report.id,sourceVersion:1,status:'reviewed',text:'Doctor independently reviewed',reviewedBy:doctor,reviewedAt:now});assert.equal((await gate('ingest',review)).status,'applied');
+ await share(journal,false);await assert.rejects(gate('sources',source),/FORBIDDEN/);assert.ok((await gate('pending',{})).some(x=>x.envelope.objectId===report.id&&x.envelope.shareState==='revoked'));
+ await assert.rejects(share(report),/FORBIDDEN|CONFLICT/);
+ const msg=await save('message',{category:'administrative',text:'Explicit synthetic send',status:'sent',simulation:true});assert.ok((await gate('pending',{})).some(x=>x.envelope.objectId===msg.id));
+ const reply=event(randomUUID(),1,'clinicMessage',{replyTo:msg.id,text:'Independent response',respondedAt:now,approvedBy:doctor});assert.equal((await gate('ingest',reply)).status,'applied');
+ const mediaId=randomUUID(),audio=Buffer.alloc(32044);audio.write('RIFF',0);audio.writeUInt32LE(audio.length-8,4);audio.write('WAVEfmt ',8);audio.writeUInt32LE(16,16);audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);audio.writeUInt32LE(16000,24);audio.writeUInt32LE(32000,28);audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);audio.write('data',36);audio.writeUInt32LE(32000,40);
+ await patientGate('commit_media',[mediaId,'audio/wav',audio.length,createHash('sha256').update(audio).digest('hex'),1]);
+ const mediaRoot=join(dir,'media');await mkdir(mediaRoot);await writeFile(join(mediaRoot,mediaId),audio);configureSyntheticMedia({root:mediaRoot,decoderPath:join(bin,'postgres.exe')});
+ const voice=await save('message',{category:'administrative',status:'sent',simulation:true,mediaIds:[mediaId]});
+ const mediaControl={bindingId:binding,patientId:patient,objectId:voice.id,version:1,mediaId};const mediaResponse=await bridgeHttp(signed('/api/sanad/bridge/media',mediaControl),'media');assert.equal(mediaResponse.status,200);assert.deepEqual(Buffer.from(await mediaResponse.arrayBuffer()),audio);
+ await assert.rejects(gate('media',{...mediaControl,objectId:msg.id}),/FORBIDDEN/);await share(voice,false);assert.equal((await bridgeHttp(signed('/api/sanad/bridge/media',mediaControl),'media')).status,403);
+ let received=0;const receiver=createHttpServer(async(req,res)=>{try{const chunks=[];for await(const chunk of req)chunks.push(chunk);const raw=Buffer.concat(chunks).toString('utf8'),stamp=req.headers['x-sanad-timestamp'];assert.equal(req.url,'/api/aftercare/bridge');assert.equal(req.headers['x-sanad-signature'],bridgeSignature(key,stamp,req.url,raw));const e=JSON.parse(raw);received++;res.setHeader('Content-Type','application/json');res.end(JSON.stringify({schemaVersion:2,eventId:e.eventId,correlationId:e.correlationId,status:'applied',technicalOnly:true}));}catch{res.statusCode=500;res.end();}});await new Promise(r=>receiver.listen(0,'127.0.0.1',r));
+ try{configureSyntheticBridge({instanceId:instance,clinicId:clinic,secret:key,databaseUrl:`postgresql://sanad_bridge@127.0.0.1:${port}/sanad_bridge_test`,clinicUrl:`http://127.0.0.1:${receiver.address().port}/`});await dispatchBridgeOutbox();assert.ok(received>0);assert.equal((await patientGate('get_bridge_delivery',[])).find(x=>x.recordId===msg.id).readAt,null);assert.ok((await patientGate('get_bridge_delivery',[])).find(x=>x.recordId===msg.id).deliveredAt);}finally{await new Promise(r=>receiver.close(r));}
+ assert.equal((await patientGate('get_bridge_delivery',[],otherToken)).length,0);
+ await gate('binding',{...controls,consentVersion:2,revoked:true});await assert.rejects(gate('ingest',event(randomUUID(),1,'mission',missionBody)),/FORBIDDEN/);await assert.rejects(gate('binding',{...controls,consentVersion:3}),/FORBIDDEN/);
+ }finally{configureSyntheticMedia(undefined);await closeBridgeDatabase();await runtime?.end();await bridge?.end();await admin?.end();if(started)run('pg_ctl',['-D',join(dir,'data'),'-m','fast','-w','stop']);await rm(dir,{recursive:true,force:true,maxRetries:20,retryDelay:200});}
+});

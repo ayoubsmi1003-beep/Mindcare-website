@@ -43,18 +43,21 @@ test('real HTTP synthetic flows: auth, durable revisions, isolation, sharing, ch
   assert.equal((await command(a,{action:'save',kind:'treatment',body:{}})).response.status,400);
   assert.equal((await command(a,{action:'chat',text:'Synthetic text',provider:'gemini'})).response.status,400);
   const chat={action:'chat',text:'I am testing this fictional demonstration.',idempotencyKey:randomUUID()};
-  const reply=await command(a,chat);
-  assert.equal(reply.response.status,200);
-  assert.equal(reply.data.record.body.scenario,true);
-  assert.equal(reply.data.record.body.messages.length,2);
-  const replay=await command(a,chat);
-  assert.deepEqual(replay.data.record,reply.data.record);
-  assert.equal((await command(a,{...chat,text:'A different fictional request.'})).response.status,409);
-  assert.equal((await command(a,{...chat,conversationId:reply.data.record.id})).response.status,409);
-  assert.equal((await command(a,{...chat,conversationId:randomUUID()})).response.status,409);
-  const urgent=await command(a,{action:'chat',text:'I want to kill myself',locale:'fr',idempotencyKey:randomUUID()});
-  assert.equal(urgent.response.status,200);
-  assert.match(urgent.data.record.body.messages.at(-1).text,/urgence/);
+  const beforeChat=(await call('state',{cookie:a})).data.records;
+  for(const input of [chat,{...chat,text:'A different fictional request.'},{...chat,conversationId:randomUUID()},{...chat,text:'I want to kill myself',locale:'fr'}]) {
+    const reply=await command(a,input);
+    assert.equal(reply.response.status,503);
+    assert.equal(reply.data.error,'ASSISTANT_NOT_CONFIGURED');
+  }
+  assert.deepEqual((await call('state',{cookie:a})).data.records,beforeChat);
+  const bootstrap=await call('bootstrap',{cookie:a});
+  assert.equal(bootstrap.response.status,200);
+  assert.equal(bootstrap.data.capabilities.assistant,'disabled');
+  assert.ok(!bootstrap.data.records.some(record=>record.kind==='journal'));
+  const paged=await call('records?scope=journey&limit=1',{cookie:a});
+  assert.equal(paged.response.status,200);
+  assert.equal(paged.data.items.length,1);
+  assert.equal((await call('records?scope=journey&kind=mission',{cookie:a})).response.status,403);
   const privateRecord=await command(a,{action:'save',kind:'thoughtRecord',body:{templateVersion:1,status:'draft',situation:'A fictional situation',thought:'',emotion:'',response:''}});
   assert.equal(privateRecord.response.status,200);
   assert.equal((await command(a,{action:'share',id:privateRecord.data.record.id,version:1,shared:true})).response.status,403);
