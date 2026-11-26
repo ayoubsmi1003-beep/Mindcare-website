@@ -13,7 +13,7 @@ import {NextRequest} from 'next/server.js';
 import {configureSyntheticBridge,bridgeHttp,bridgeSignature,verifyBridgeRequest,closeBridgeDatabase,dispatchBridgeOutbox} from '../lib/sanad/server/bridge.ts';
 
 test('isolated native PG V2: trusted role/binding, authority, exact source withdrawal, outbox and human read',async()=>{
- const bin='C:/Program Files/PostgreSQL/18/bin',dir=await mkdtemp(join(tmpdir(),'sanad-bridge-'));
+ const bin=(await import('./local-paths.cjs')).default.pgBin,dir=await mkdtemp(join(tmpdir(),'sanad-bridge-'));
  const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;await new Promise(r=>server.close(r));
  const run=(name,args)=>execFileSync(join(bin,name+'.exe'),args,{windowsHide:true,stdio:'ignore',timeout:180000});
  let admin,runtime,bridge,started=false;

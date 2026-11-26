@@ -11,7 +11,7 @@ import pg from 'pg';
 import {upgradeSanad} from './sanad-upgrade.mjs';
 import {hashPassword} from '../lib/sanad/server/crypto.mjs';
 if(!process.argv.includes('--synthetic')||process.env.VERCEL||process.env.VERCEL_ENV)throw Error('Synthetic loopback only');
-const root=fileURLToPath(new URL('../',import.meta.url)),clinic=resolve(root,'../alexa-v8-final'),bin='C:/Program Files/PostgreSQL/18/bin';
+const root=fileURLToPath(new URL('../',import.meta.url)),clinic=(await import('./local-paths.cjs')).default.clinicRoot,bin=(await import('./local-paths.cjs')).default.pgBin;
 const dir=await mkdtemp(join(tmpdir(),'sanad-master-runtime-')),data=join(dir,'data'),instance=randomUUID(),clinicId='b0000000-0000-4000-8000-000000000001',key=randomBytes(32).toString('hex'),password=randomBytes(32).toString('hex');
 const baseEnv=Object.fromEntries(Object.entries(process.env).filter(([key])=>!/^PG|DATABASE_URL|MINDCARE.*DATABASE|SANAD_|AFTERCARE_|VERCEL|NODE_OPTIONS/i.test(key)));
 const run=(name,args)=>execFileSync(join(bin,name+'.exe'),args,{stdio:'ignore',windowsHide:true,timeout:180000,env:baseEnv});

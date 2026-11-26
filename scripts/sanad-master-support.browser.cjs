@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
-const {chromium}=require('C:/MindCare/alexa-v8-final/node_modules/playwright');
+const {chromium}=require(require('./local-paths.cjs').playwright);
 const runtime=JSON.parse(fs.readFileSync('.superpowers/sdd/MASTER-TRANSFORMATION/runtime.json','utf8')),stateFile='.superpowers/sdd/MASTER-TRANSFORMATION/support-flow.json',origin=new URL(runtime.portal).origin,out='C:/Users/ABC Informatique/Desktop/MindCare Aftercare - Master - 2026-11-17';
 const log=(name,status,detail)=>{fs.appendFileSync('.superpowers/sdd/MASTER-TRANSFORMATION/browser-actions-report.md',`\n- **${status}** ${name}: ${detail} (${new Date().toISOString()})\n`);console.log(status,name,detail);};
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Users/ABC Informatique/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe',headless:true});try{const patient=await browser.newContext({storageState:'.superpowers/sdd/MASTER-TRANSFORMATION/browser-auth.json',viewport:{width:390,height:844}}),p=await patient.newPage();const recipient=await browser.newContext({viewport:{width:390,height:844}}),r=await recipient.newPage();p.setDefaultTimeout(30000);r.setDefaultTimeout(30000);

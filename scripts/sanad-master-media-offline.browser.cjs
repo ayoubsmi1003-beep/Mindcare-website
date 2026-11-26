@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
-const {chromium}=require('C:/MindCare/alexa-v8-final/node_modules/playwright');
+const {chromium}=require(require('./local-paths.cjs').playwright);
 const runtime=JSON.parse(fs.readFileSync('.superpowers/sdd/MASTER-TRANSFORMATION/runtime.json','utf8'));
 const report='.superpowers/sdd/MASTER-TRANSFORMATION/browser-actions-report.md',out='C:/Users/ABC Informatique/Desktop/MindCare Aftercare - Master - 2026-11-17';
 function log(name,status,detail){if(status==='FAIL')process.exitCode=1;fs.appendFileSync(report,`\n- **${status}** ${name}: ${detail} (${new Date().toISOString()})\n`);console.log(status,name,detail);}

@@ -10,7 +10,7 @@ import {createServer} from 'node:net';
 import {upgradeSanad} from './sanad-upgrade.mjs';
 
 test('fresh native PG: master saves, isolation, authority, snapshots, paging and bootstrap',async()=>{
- const bin=process.env.SANAD_TEST_PG_BIN||'C:/Program Files/PostgreSQL/18/bin';
+ const bin=(await import('./local-paths.cjs')).default.pgBin;
  const dir=await mkdtemp(join(tmpdir(),'sanad-master-'));
  const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;await new Promise(r=>server.close(r));
  const run=(name,args)=>execFileSync(join(bin,name+'.exe'),args,{windowsHide:true,stdio:'ignore',timeout:180000});

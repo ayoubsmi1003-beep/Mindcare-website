@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const {chromium}=require('C:/MindCare/alexa-v8-final/node_modules/playwright');
+const {chromium}=require(require('./local-paths.cjs').playwright);
 const runtime=JSON.parse(fs.readFileSync('.superpowers/sdd/MASTER-TRANSFORMATION/runtime.json','utf8'));
 (async()=>{
  const browser=await chromium.launch({executablePath:'C:/Users/ABC Informatique/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe',headless:true});

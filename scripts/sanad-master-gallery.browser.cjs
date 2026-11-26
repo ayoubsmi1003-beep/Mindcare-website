@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {chromium}=require('C:/MindCare/alexa-v8-final/node_modules/playwright');
+const {chromium}=require(require('./local-paths.cjs').playwright);
 const runtime=JSON.parse(fs.readFileSync('.superpowers/sdd/MASTER-TRANSFORMATION/runtime.json','utf8'));
 const root='C:/Users/ABC Informatique/Desktop/MindCare Aftercare - Master - 2026-11-17';
 const screens=[['01-recovery','journey','history'],['02-patterns','journey','patterns'],['03-treatment','cabinet','treatment'],['04-life-events','journey','events'],['05-preparation','cabinet','appointments'],['06-atlas','studio','atlas'],['07-missions','studio','missions'],['08-support','home','support'],['09-reports','journey','reports'],['10-copilot-disabled','studio','conversation'],['11-journal','journey','journal'],['12-voice-messages','cabinet','messages'],['13-meaningful-moments','journey','events','moment'],['14-constellation','journey','constellation'],['15-unsent-letters','studio','letters'],['16-care-rooms','studio','rooms'],['17-continuity-inbox','home','notifications'],['18-small-victories','journey','events','victory'],['19-difficult-moment','home','navigator'],['20-care-blueprint','home','blueprint']];

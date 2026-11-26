@@ -17,11 +17,11 @@ import {configureSyntheticMedia,uploadMedia,downloadMedia,mediaRange} from '../l
 import {mediaUpload,mediaDownload} from '../lib/sanad/server/media-http.ts';
 import {closeDatabase,saveRecord} from '../lib/sanad/server/backend.ts';
 const require=createRequire(import.meta.url);
-const {chromium}=require('C:/MindCare/alexa-v8-final/node_modules/playwright');
+const {chromium}=require(require('./local-paths.cjs').playwright);
 const decoder=process.env.SANAD_TEST_MEDIA_DECODER || 'C:/Users/ABC Informatique/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-8.1.2-full_build/bin/ffmpeg.exe';
 
 test('native fresh PG + private multipart/media routes + actual synthetic MediaRecorder audio decoder',async()=>{
- const bin=process.env.SANAD_TEST_PG_BIN||'C:/Program Files/PostgreSQL/18/bin';const dir=await mkdtemp(join(tmpdir(),'sanad-media-'));
+ const bin=(await import('./local-paths.cjs')).default.pgBin;const dir=await mkdtemp(join(tmpdir(),'sanad-media-'));
  const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;await new Promise(r=>server.close(r));
  const run=(name,args)=>execFileSync(join(bin,name+'.exe'),args,{windowsHide:true,stdio:'ignore',timeout:180000});let admin,runtime,started=false,browser,httpServer;
  const instance=randomUUID(),a=randomUUID(),b=randomUUID(),ta=randomBytes(32).toString('base64url'),tb=randomBytes(32).toString('base64url');const root=join(dir,'private-media');

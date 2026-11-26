@@ -8,7 +8,7 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {createServer} from 'node:net';
 test('support independent identity, SQL boundaries, frozen revisions and transitive revoke on disposable native PG',async()=>{
- const bin=process.env.SANAD_TEST_PG_BIN||'C:/Program Files/PostgreSQL/18/bin',dir=await mkdtemp(join(tmpdir(),'sanad-support-'));
+ const bin=(await import('./local-paths.cjs')).default.pgBin,dir=await mkdtemp(join(tmpdir(),'sanad-support-'));
  const listener=createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
  const run=(name,args)=>execFileSync(join(bin,name+'.exe'),args,{windowsHide:true,stdio:'ignore',timeout:180000});let admin,runtime,started=false;
  try {

@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const http=require('node:http');
 const ts=require('typescript');
-const {chromium}=require('C:/MindCare/alexa-v8-final/node_modules/playwright');
+const {chromium}=require(require('../../scripts/local-paths.cjs').playwright);
 const root=path.resolve(__dirname,'../..');
 // Bundle only the capture test in memory. React, IndexedDB, WebCrypto and MediaRecorder are real.
 function bundle(){

@@ -13,7 +13,7 @@ import {configureSyntheticMedia} from '../lib/sanad/server/media.ts';
 import {configureSyntheticBridge,bridgeHttp,bridgeSignature,closeBridgeDatabase} from '../lib/sanad/server/bridge.ts';
 
 test('native PG delivery bootstrap and exact-share clinician journal/letter media',async()=>{
- const bin='C:/Program Files/PostgreSQL/18/bin',dir=await mkdtemp(join(tmpdir(),'sanad-delivery-'));
+ const bin=(await import('./local-paths.cjs')).default.pgBin,dir=await mkdtemp(join(tmpdir(),'sanad-delivery-'));
  const listener=createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
  const database='sanad_delivery_'+randomBytes(6).toString('hex');
  const run=(name,args)=>execFileSync(join(bin,name+'.exe'),args,{windowsHide:true,stdio:'ignore',timeout:180000});
