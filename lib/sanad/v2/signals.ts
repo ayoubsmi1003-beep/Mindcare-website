@@ -69,7 +69,7 @@ const groupOf:Record<string,ThreadItem['group']>={appointment:'visit',doctorNote
 export function thread(records:readonly Rec[]):ThreadItem[]{
  const latest=new Map<string,Rec>();for(const r of records){const old=latest.get(r.id);if(!old||r.version>old.version)latest.set(r.id,r);}
  return [...latest.values()].filter(r=>groupOf[r.kind]&&r.kind!=='adherence').map(r=>{
-  const at=s(r.body,'startsAt')||s(r.body,'happenedOn')||s(r.body,'publishedAt')||(s(r.body,'date')?algiersInstant(s(r.body,'date'),'12:00'):'')||r.createdAt;
+  const dated=s(r.body,'date'),at=s(r.body,'startsAt')||s(r.body,'happenedOn')||s(r.body,'publishedAt')||(dated?(algiersDay(r.createdAt)===dated?r.createdAt:dated):'')||r.createdAt;
   const title=s(r.body,'title')||s(r.body,'name')||'';
   const detail=s(r.body,'text')||s(r.body,'note')||s(r.body,'detail')||s(r.body,'purpose')||s(r.body,'reflection')||'';
   return {id:r.id,kind:r.kind,at,day:at.length===10?at:algiersDay(at),group:groupOf[r.kind],title,detail:detail.slice(0,220),record:r};
