@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export type DeliveryReceipt={recordId:string;version:number;queuedAt:string;deliveredAt:string|null;readAt:string|null;revoked:boolean};
 
 const uuid=z.uuid(), version=z.number().int().positive().max(2147483647), date=z.iso.date();
 const text=z.string().trim().max(6000), title=z.string().trim().min(1).max(200);

@@ -1,4 +1,5 @@
 import pg from 'pg';
+import type {DeliveryReceipt} from '../master-contract';
 import { randomBytes } from 'node:crypto';
 import { digest, hashPassword, normalizePhone, verifyPassword } from './crypto.mjs';
 
@@ -81,12 +82,12 @@ export async function closeDatabase(): Promise<void> { await pool?.end(); pool =
 
 export async function revokeOtherSessions(token:string,idempotencyKey:string):Promise<{ok:true;revokedCount:number}> { return gate('revoke_other_sessions',[tokenHash(token),idempotencyKey]); }
 
-export async function getBootstrap(token:string):Promise<Awaited<ReturnType<typeof getState>> & {capabilities:{assistant:'disabled';mode:'synthetic'}}> { return gate('get_bootstrap',[tokenHash(token)]); }
+export async function getBootstrap(token:string):Promise<Awaited<ReturnType<typeof getState>> & {capabilities:{assistant:'disabled';mode:'synthetic'};deliveries?:DeliveryReceipt[]}> { return gate('get_bootstrap',[tokenHash(token)]); }
 export async function listRecords(token:string,query:unknown):Promise<{items:RecordRow[];nextCursor:string|null}> { return gate('list_records',[tokenHash(token),JSON.stringify(query)]); }
 export async function exportOwnerData(token:string):Promise<Awaited<ReturnType<typeof getState>> & {revisions:unknown[]}> { return gate('export_owner',[tokenHash(token)]); }
 export async function dailyObservations(token:string,from:string,to:string):Promise<unknown> { return gate('daily_observations',[tokenHash(token),from,to]); }
 export async function ownerSnapshot(token:string,id:string,version:number):Promise<{record:RecordRow;sources:RecordRow[]}> { return gate('owner_snapshot',[tokenHash(token),id,version]); }
-export async function bridgeDelivery(token:string):Promise<unknown[]> { return gate('get_bridge_delivery',[tokenHash(token)]); }
+export async function bridgeDelivery(token:string):Promise<DeliveryReceipt[]> { return gate('get_bridge_delivery',[tokenHash(token)]); }
 export async function authorityHistory(token:string,id:string):Promise<{items:RecordRow[]}> { return gate('authority_history',[tokenHash(token),id]); }
 
 export async function getReportSnapshot(token:string,id:string,version:number):Promise<{record:RecordRow;sources:RecordRow[]}> { return gate('get_report_snapshot',[tokenHash(token),id,version]); }
