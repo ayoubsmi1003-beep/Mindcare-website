@@ -224,3 +224,6 @@
 .v2-entry.is-moment .v2-node{border-color:#F6C4B6;color:#D9706C}.v2-entry.is-mission .v2-node{border-color:#9FE3C8;color:var(--v2-mint)}.v2-entry.is-care .v2-node{border-color:#B9E6F7;color:var(--v2-sky)}
 .v2-more{align-self:center}
 .sn-app .v2-dark h2,.sn-app .v2-dark h1{color:#fff}
+.v2-share{display:flex;gap:12px;align-items:flex-start;text-align:start;padding:12px 14px;border-radius:18px;background:var(--v2-glass);border:1px solid var(--v2-line);cursor:pointer}
+.v2-share input{width:22px;height:22px;accent-color:var(--v2-primary);margin-top:2px;flex:0 0 auto}
+.v2-share span{display:flex;flex-direction:column;gap:2px}.v2-share strong{font-size:14px}.v2-share small{font-size:12.5px;color:var(--v2-muted)}

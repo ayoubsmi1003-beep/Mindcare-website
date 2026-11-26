@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {motion} from 'motion/react';
 import {ArrowRight,Bell,Check,ClipboardCheck,Moon,CalendarHeart,Pill,Target,NotebookPen,LifeBuoy,Sparkles} from 'lucide-react';
 import {useDailyObservations,useMasterData,mergeCurrentRecords} from '../useMasterData';
-import {useV2,Stagger,item,CountUp,Progress,Blob,Burst,haptic,type Mood} from './ui';
+import {useV2,Stagger,item,CountUp,Progress,Blob,Burst,haptic,useShareDaily,type Mood} from './ui';
 import {algiersDay,addDays,nextAppointment,activeTreatments,dosesFor,weekSummary,personalInsight,isActive,algiersTime,type Dose} from '@/lib/sanad/v2/signals';
 
 export function useDoses(day:string){
@@ -13,8 +13,8 @@ export function useDoses(day:string){
  return {doses:dosesFor(day,activeTreatments(state.records),records),loading:adherence.loading};
 }
 export function useMarkDose(){
- const {save}=useV2();const [pending,setPending]=useState<string|null>(null);
- async function mark(d:Dose,status:'taken'|'forgotten'){if(pending)return;setPending(d.key);haptic(12);try{await save('adherence',{treatmentId:d.treatment.id,treatmentVersion:d.treatment.version,scheduledAt:d.scheduledAt,status},d.record);}finally{setPending(null);}}
+ const {save,command}=useV2(),[share]=useShareDaily();const [pending,setPending]=useState<string|null>(null);
+ async function mark(d:Dose,status:'taken'|'forgotten'){if(pending)return;setPending(d.key);haptic(12);try{const saved=await save('adherence',{treatmentId:d.treatment.id,treatmentVersion:d.treatment.version,scheduledAt:d.scheduledAt,status},d.record);if(saved&&share)await command({action:'share',id:saved.id,version:saved.version,shared:true});}finally{setPending(null);}}
  return {mark,pending};
 }
 export function DoseStatus({d}:{d:Dose}){const {v}=useV2();return <span className={`v2-chip v2-chip-${d.status}`}>{d.status==='taken'?v('takenAt',{t:d.recordedAt?algiersTime(d.recordedAt):d.time}):d.status==='forgotten'?v('forgotten'):d.status==='not_taken'?v('notTaken'):v('toTake',{t:d.time})}</span>;}

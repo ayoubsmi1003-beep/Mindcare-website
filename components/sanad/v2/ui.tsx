@@ -61,3 +61,13 @@ export function Spark({values,width=96,height=28,tone='var(--v2-primary)'}:{valu
 
 /** Celebration only for a real milestone. */
 export function Burst({show}:{show:boolean}){const calm=useCalm();if(!show||calm)return null;const colors=['#D2C9FE','#F29E9B','#7FD8B5','#8FD3F2','#6F63F6'];return <span className="v2-burst" aria-hidden="true">{Array.from({length:18},(_,i)=>{const a=(i/18)*Math.PI*2;return <motion.i key={i} style={{background:colors[i%5]}} initial={{x:0,y:0,opacity:1,scale:1}} animate={{x:Math.cos(a)*90,y:Math.sin(a)*70-20,opacity:0,scale:.4}} transition={{duration:.9,ease:'easeOut'}}/>;})}</span>;}
+
+/** The patient's last choice for sharing daily entries, remembered on this device only (a convenience, not consent:
+ * every share is still an explicit, audited, revocable share of one exact revision). */
+const SHARE_KEY='sanad-v2-share-daily';
+export function useShareDaily(){
+ const [on,setOn]=useState(()=>{try{return typeof localStorage!=='undefined'&&localStorage.getItem(SHARE_KEY)==='1';}catch{return false;}});
+ const set=(value:boolean)=>{setOn(value);try{localStorage.setItem(SHARE_KEY,value?'1':'0');}catch{/* private mode: choice lasts this session */}};
+ return [on,set] as const;
+}
+export function ShareDailyToggle({on,onChange}:{on:boolean;onChange:(value:boolean)=>void}){const {v}=useV2();return <label className="v2-share"><input type="checkbox" checked={on} onChange={e=>onChange(e.target.checked)}/><span><strong>{v('ciShare')}</strong><small>{v('ciShareNote')}</small></span></label>;}

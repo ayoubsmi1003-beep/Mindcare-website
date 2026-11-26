@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 export async function upgradeSanad(client, instance) {
   let result;
-  for(const version of [4,5,6,7,8,9,10]) {
-  const sql=(await readFile(new URL(({4:'../db/sanad/004_lavender.sql',5:'../db/sanad/005_master.sql',6:'../db/sanad/006_media.sql',7:'../db/sanad/007_bridge.sql',8:'../db/sanad/008_daily.sql',9:'../db/sanad/009_support.sql',10:'../db/sanad/010_delivery_views.sql'})[version],import.meta.url),'utf8')).replace(/^\uFEFF/,'').replace(/\r\n/g,'\n');
+  for(const version of [4,5,6,7,8,9,10,11]) {
+  const sql=(await readFile(new URL(({4:'../db/sanad/004_lavender.sql',5:'../db/sanad/005_master.sql',6:'../db/sanad/006_media.sql',7:'../db/sanad/007_bridge.sql',8:'../db/sanad/008_daily.sql',9:'../db/sanad/009_support.sql',10:'../db/sanad/010_delivery_views.sql',11:'../db/sanad/011_daily_sharing.sql'})[version],import.meta.url),'utf8')).replace(/^\uFEFF/,'').replace(/\r\n/g,'\n');
   const checksum=createHash('sha256').update(sql).digest('hex');
   await client.query('begin');
   try {

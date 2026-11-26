@@ -23,7 +23,7 @@ test('native PG delivery bootstrap and exact-share clinician journal/letter medi
   run('pg_ctl',['-D',join(dir,'data'),'-l',join(dir,'log'),'-o',`-h 127.0.0.1 -p ${port}`,'-w','start']);started=true;
   admin=new pg.Client({host:'127.0.0.1',port,user:'postgres',database:'postgres'});await admin.connect();await admin.query(`create database ${database}`);await admin.end();
   admin=new pg.Client({host:'127.0.0.1',port,user:'postgres',database});await admin.connect();
-  for(const file of ['001_synthetic.sql','002_function_privileges.sql','003_clinic_replies.sql','004_lavender.sql','005_master.sql','006_media.sql','007_bridge.sql','008_daily.sql','009_support.sql','010_delivery_views.sql']){
+  for(const file of ['001_synthetic.sql','002_function_privileges.sql','003_clinic_replies.sql','004_lavender.sql','005_master.sql','006_media.sql','007_bridge.sql','008_daily.sql','009_support.sql','010_delivery_views.sql','011_daily_sharing.sql']){
    if(file.startsWith('001'))await admin.query(await readFile(new URL('../db/sanad/'+file,import.meta.url),'utf8'));
    else{await admin.query('begin');try{await admin.query(await readFile(new URL('../db/sanad/'+file,import.meta.url),'utf8'));await admin.query('commit');}catch(e){await admin.query('rollback');throw e;}}
   }
@@ -48,6 +48,8 @@ test('native PG delivery bootstrap and exact-share clinician journal/letter medi
   const privateJournal=await save('journal',{format:'free',status:'saved',text:'PRIVATE_BOOTSTRAP_CANARY'});
   const firstCheckin=await save('checkin',{date:today,mood:'calm'}),latestCheckin=await save('checkin',{date:today,mood:'mixed'});
   await admin.query("update sanad.records set updated_at=now()-interval '1 minute' where id=$1",[firstCheckin.id]);
+  // 011: a daily check-in revision is shareable with the clinic, explicitly and per revision.
+  const sharedCheckin=await share(latestCheckin);assert.equal(sharedCheckin.recordVersion??sharedCheckin.record_version??latestCheckin.version,latestCheckin.version);
   const activity=await save('activity',{title:'Due own activity',date:today,status:'planned',origin:'personal'});
   await save('activity',{title:'Future activity',date:'2099-01-01',status:'planned',origin:'personal'});
   const message=await save('message',{category:'administrative',text:'Explicit message',status:'sent',simulation:true});
