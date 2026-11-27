@@ -20,12 +20,14 @@ const scores = {};
 for (const [name, q] of Object.entries(screens)) {
   const file = join(out, `lh-${name}`);
   // Lighthouse's own CLI through node, no shell: the cookie header goes in a file, the URL stays one argument.
-  const headers = join(out, 'headers.json'); writeFileSync(headers, JSON.stringify({ Cookie: cookie }));
+  // The session header lives in the temp folder, never next to the reports; reports are scrubbed of it below.
+  const headers = join(process.env.TEMP ?? out, 'sanad-lh-headers.json'); writeFileSync(headers, JSON.stringify({ Cookie: cookie }));
   const npx = join(process.env.LOCALAPPDATA ?? '', 'npm-cache', '_npx');
   const cli = process.env.LIGHTHOUSE_CLI ?? readdirSync(npx).map(d => join(npx, d, 'node_modules', 'lighthouse', 'cli', 'index.js')).find(existsSync);
   if (!cli) throw new Error('Lighthouse introuvable : lancez une fois « npx lighthouse@12.6.1 --version ».');
   execFileSync(process.execPath, [cli, `${origin}/sanad?${q}`, '--quiet', '--only-categories=performance,accessibility', '--form-factor=mobile', `--extra-headers=${headers}`, '--output=json', '--output=html', `--output-path=${file}`, '--chrome-flags=--headless=new --no-first-run'],
     { stdio: 'inherit', env: { ...process.env, ...(chrome ? { CHROME_PATH: chrome } : {}) }, timeout: 300000 });
+  for (const ext of ["json", "html"]) { const p = `${file}.report.${ext}`; writeFileSync(p, readFileSync(p, "utf8").replace(/sanad_session=[A-Za-z0-9_-]+/g, "sanad_session=[retiré]")); }
   const report = JSON.parse(readFileSync(`${file}.report.json`, "utf8"));
   scores[name] = { performance: Math.round(report.categories.performance.score * 100), accessibility: Math.round(report.categories.accessibility.score * 100), lcp: report.audits["largest-contentful-paint"].displayValue, tbt: report.audits["total-blocking-time"].displayValue, cls: report.audits["cumulative-layout-shift"].displayValue };
 }
