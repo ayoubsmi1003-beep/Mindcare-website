@@ -59,7 +59,7 @@ export function SanadApp({initialAppearance='light',initialState=null,initialQue
  const m=(key:MasterKey)=>masterText(locale,key);
  const t=useCallback((key:CopyKey)=>translate(locale,key),[locale]),p=useCallback((key:Parameters<typeof productText>[1])=>productText(locale,key),[locale]);
  function changeAppearance(value:'light'|'night'){setAppearance(value);document.cookie=`sanad_appearance=${value}; Path=/sanad; Max-Age=31536000; SameSite=Lax${location.protocol==='https:'?'; Secure':''}`;}
- useEffect(()=>{document.querySelector('meta[name="theme-color"]')?.setAttribute('content',appearance==='light'?'#f7f5ff':'#12111c');},[appearance]);
+ useEffect(()=>{document.querySelector('meta[name="theme-color"]')?.setAttribute('content',appearance==='light'?'#f2f8f6':'#10201f');},[appearance]);
  useEffect(()=>{const lang=document.documentElement.lang,dir=document.documentElement.dir;document.documentElement.lang=locale;document.documentElement.dir=locale==='ar'?'rtl':'ltr';return()=>{document.documentElement.lang=lang;document.documentElement.dir=dir;};},[locale]);
  const handleError=useCallback((failure:unknown)=>{setNotice(null);if(failure instanceof ApiError){if(failure.status===401){pendingKeys.current.clear();setState(null);setAuth(false);dirty.current=false;dirtySources.current.clear();setError('sessionExpired');}else setError(failure.status===403?'denied':failure.status===409?'conflict':failure.status===429?'rateLimited':failure.status===503?'unavailable':'error');}else setError(navigator.onLine?'error':'offline');},[]);
  const load=useCallback(async()=>{try{const data=await api('bootstrap') as PatientState;setState(data);setAuth(true);return data;}catch(failure){handleError(failure);return null;}},[handleError]);

@@ -6,7 +6,7 @@ export function LiveWave({stream,reduced=false}:{stream:MediaStream;reduced?:boo
  const canvas=useRef<HTMLCanvasElement>(null);
  useEffect(()=>{
   const el=canvas.current;if(!el)return;const ctx2d=el.getContext('2d');if(!ctx2d)return;
-  const color=getComputedStyle(el).getPropertyValue('--v2-primary').trim()||'#6F63F6';
+  const color=getComputedStyle(el).getPropertyValue('--v2-primary').trim()||'#4e7f77';
   const W=el.width=el.clientWidth*devicePixelRatio,H=el.height=el.clientHeight*devicePixelRatio,bars=36,history:number[]=Array(bars).fill(.08);
   const draw=()=>{ctx2d.clearRect(0,0,W,H);ctx2d.fillStyle=color;const w=W/bars;history.forEach((v,i)=>{const h=Math.max(H*.08,v*H);ctx2d.globalAlpha=.35+.65*(i/bars);ctx2d.beginPath();ctx2d.roundRect(i*w+w*.2,(H-h)/2,w*.6,h,w*.3);ctx2d.fill();});};
   if(reduced||typeof AudioContext==='undefined'){draw();return;}

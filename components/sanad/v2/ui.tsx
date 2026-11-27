@@ -33,7 +33,7 @@ export function Glass({children,className='',as:Tag='section',...rest}:{children
 /* Living blob: same 10-point closed curve for every mood, so shapes morph smoothly. */
 export type Mood='happy'|'calm'|'excited'|'tired'|'sad'|'anxious';
 const shapes:Record<Mood,number[]>={happy:[1,.97,1.04,.96,1.03,.98,1.05,.97,1.02,.99],calm:[1,1,1,1,1,1,1,1,1,1],excited:[1.08,.9,1.1,.9,1.09,.9,1.1,.9,1.08,.91],tired:[.92,.95,1,1.06,1.08,1.06,1,.95,.92,.9],sad:[.9,.94,1,1.04,1.08,1.08,1.04,1,.94,.9],anxious:[1.05,.93,1.07,.92,1.06,.94,1.08,.92,1.05,.93]};
-export const moodTone:Record<Mood,[string,string]>={happy:['#8FD3F2','#7FD8B5'],calm:['#9AD8F0','#B9E6F7'],excited:['#F6B8A6','#D2C9FE'],tired:['#BDB6E6','#D9D4F2'],sad:['#9AA8F0','#C3CCF7'],anxious:['#F29E9B','#F6C4B6']};
+export const moodTone:Record<Mood,[string,string]>={happy:['#a5cec4','#a5cec4'],calm:['#a5cec4','#c7e1da'],excited:['#d9be96','#a5cec4'],tired:['#a5cec4','#c7e1da'],sad:['#7fb5ab','#a5cec4'],anxious:['#c8a46b','#e6d5bc']};
 function blobPath(scales:number[],cx=100,cy=100,r=78){
  const n=scales.length,pts=scales.map((k,i)=>{const a=(i/n)*Math.PI*2-Math.PI/2;return [cx+Math.cos(a)*r*k,cy+Math.sin(a)*r*k*.92];});
  let d=`M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
@@ -46,11 +46,11 @@ export function Blob({mood='calm',size=180,label}:{mood?:Mood;size?:number;label
  const [a,b]=moodTone[mood];const eyesY=mood==='tired'?100:96;
  return <motion.button type="button" className="v2-blob" style={{width:size,height:size}} aria-label={label} onClick={()=>{setSquash(s=>s+1);haptic(10);}} animate={calm?undefined:{scale:[1,1.035,1]}} transition={calm?undefined:{duration:4,repeat:Infinity,ease:'easeInOut'}}>
   <motion.svg key={squash} viewBox="0 0 200 200" width={size} height={size} initial={calm||!squash?false:{scaleY:.86,scaleX:1.1}} animate={{scaleY:1,scaleX:1}} transition={{type:'spring',stiffness:420,damping:12}} aria-hidden="true">
-   <defs><radialGradient id={id} cx="35%" cy="30%" r="80%"><stop offset="0" stopColor="#fff" stopOpacity=".85"/><stop offset=".35" stopColor={b}/><stop offset="1" stopColor={a}/></radialGradient></defs>
+   <defs><radialGradient id={id} cx="35%" cy="30%" r="80%"><stop offset="0" stopColor="#ffffff" stopOpacity=".85"/><stop offset=".35" stopColor={b}/><stop offset="1" stopColor={a}/></radialGradient></defs>
    <motion.path initial={false} animate={{d:blobPath(shapes[mood])}} transition={{duration:calm?0:.6,ease:[.16,1,.3,1]}} fill={`url(#${id})`}/>
-   {mood==='tired'?<><path d="M72 100 q8 6 16 0" stroke="#1F1B3A" strokeWidth="5" fill="none" strokeLinecap="round"/><path d="M112 100 q8 6 16 0" stroke="#1F1B3A" strokeWidth="5" fill="none" strokeLinecap="round"/></>:<><circle cx="80" cy={eyesY} r="7.5" fill="#1F1B3A"/><circle cx="120" cy={eyesY} r="7.5" fill="#1F1B3A"/><circle cx="82.5" cy={eyesY-2.5} r="2.2" fill="#fff"/><circle cx="122.5" cy={eyesY-2.5} r="2.2" fill="#fff"/></>}
-   {(mood==='happy'||mood==='excited')&&<><ellipse cx="66" cy="114" rx="8" ry="5" fill="#F29E9B" opacity=".45"/><ellipse cx="134" cy="114" rx="8" ry="5" fill="#F29E9B" opacity=".45"/></>}
-   <motion.path initial={false} animate={{d:mouths[mood]}} transition={{duration:calm?0:.4}} stroke="#1F1B3A" strokeWidth="5" fill="none" strokeLinecap="round"/>
+   {mood==='tired'?<><path d="M72 100 q8 6 16 0" stroke="#10201f" strokeWidth="5" fill="none" strokeLinecap="round"/><path d="M112 100 q8 6 16 0" stroke="#10201f" strokeWidth="5" fill="none" strokeLinecap="round"/></>:<><circle cx="80" cy={eyesY} r="7.5" fill="#10201f"/><circle cx="120" cy={eyesY} r="7.5" fill="#10201f"/><circle cx="82.5" cy={eyesY-2.5} r="2.2" fill="#ffffff"/><circle cx="122.5" cy={eyesY-2.5} r="2.2" fill="#ffffff"/></>}
+   {(mood==='happy'||mood==='excited')&&<><ellipse cx="66" cy="114" rx="8" ry="5" fill="#c8a46b" opacity=".45"/><ellipse cx="134" cy="114" rx="8" ry="5" fill="#c8a46b" opacity=".45"/></>}
+   <motion.path initial={false} animate={{d:mouths[mood]}} transition={{duration:calm?0:.4}} stroke="#10201f" strokeWidth="5" fill="none" strokeLinecap="round"/>
   </motion.svg>
  </motion.button>;
 }
@@ -63,7 +63,7 @@ export function Spark({values,width=96,height=28,tone='var(--v2-primary)'}:{valu
 }
 
 /** Celebration only for a real milestone. */
-export function Burst({show}:{show:boolean}){const calm=useCalm();if(!show||calm)return null;const colors=['#D2C9FE','#F29E9B','#7FD8B5','#8FD3F2','#6F63F6'];return <span className="v2-burst" aria-hidden="true">{Array.from({length:18},(_,i)=>{const a=(i/18)*Math.PI*2;return <motion.i key={i} style={{background:colors[i%5]}} initial={{x:0,y:0,opacity:1,scale:1}} animate={{x:Math.cos(a)*90,y:Math.sin(a)*70-20,opacity:0,scale:.4}} transition={{duration:.9,ease:'easeOut'}}/>;})}</span>;}
+export function Burst({show}:{show:boolean}){const calm=useCalm();if(!show||calm)return null;const colors=['#a5cec4','#c8a46b','#a5cec4','#a5cec4','#4e7f77'];return <span className="v2-burst" aria-hidden="true">{Array.from({length:18},(_,i)=>{const a=(i/18)*Math.PI*2;return <motion.i key={i} style={{background:colors[i%5]}} initial={{x:0,y:0,opacity:1,scale:1}} animate={{x:Math.cos(a)*90,y:Math.sin(a)*70-20,opacity:0,scale:.4}} transition={{duration:.9,ease:'easeOut'}}/>;})}</span>;}
 
 /** The patient's last choice for sharing daily entries, remembered on this device only (a convenience, not consent:
  * every share is still an explicit, audited, revocable share of one exact revision). */

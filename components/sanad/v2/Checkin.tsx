@@ -24,7 +24,7 @@ export function Checkin({onHelp}:{onHelp:()=>void}){
  const difficult=moodFrom(emotion,intensity)==='difficult';
  return <div className="v2-page v2-checkin">
   <div className="v2-checkin-top"><button type="button" className="v2-round" aria-label={v('tabHome')} onClick={()=>step===1?setStep(0):go('today')}><ArrowLeft size={19}/></button><span className="v2-steps" aria-hidden="true">{[0,1,2].map(i=><i key={i} className={i<=step?'is-on':''}/>)}</span><button type="button" className="v2-round" aria-label={v('ciHelpOpen')} onClick={onHelp}><LifeBuoy size={19}/></button></div>
-  <div className="v2-checkin-stage"><motion.div className="v2-checkin-halo" animate={{background:`radial-gradient(closest-side, ${emotion==='anxious'||emotion==='sad'?'rgba(242,158,155,.35)':'rgba(143,211,242,.45)'}, transparent)`}}/><Blob mood={emotion} size={step===2?140:172} label={v(`em_${emotion}`)}/></div>
+  <div className="v2-checkin-stage"><motion.div className="v2-checkin-halo" animate={{background:`radial-gradient(closest-side, ${emotion==='anxious'||emotion==='sad'?'rgba(200,164,107,.35)':'rgba(165,206,196,.45)'}, transparent)`}}/><Blob mood={emotion} size={step===2?140:172} label={v(`em_${emotion}`)}/></div>
   <AnimatePresence mode="wait" initial={false}>
   {step===0&&<motion.section key="feel" className="v2-checkin-panel" initial={calm?false:{opacity:0,y:18}} animate={{opacity:1,y:0}} exit={calm?undefined:{opacity:0,y:-12}} transition={spring}>
    <h1 className="v2-serif v2-question">{v('ciQuestion')}</h1><p className="v2-hint">{v('ciHint')}</p>

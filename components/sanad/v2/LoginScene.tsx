@@ -68,7 +68,7 @@ export function LoginScene({mood,fill,dark,copy}:{mood:SceneMood;fill:number;dar
         const p=ease(clamp((c-(1-si)*.42)/.58));
         px[i]=ax+(bx-ax)*p;py[i]=ay+(by-ay)*p;pz[i]=z*(1-p)+bz*p;
       }
-      const glow=s.dark?'rgba(196,178,255,':'rgba(120,100,240,',core=errorLeft>0?'#ffd2cc':'#ffffff';
+      const glow=s.dark?'rgba(165,206,196,':'rgba(78,127,119,',core=errorLeft>0?'#e6d5bc':'#ffffff';
       ctx.lineCap='round';ctx.lineJoin='round';
       for(const pass of [0,1]){for(let i=1;i<N;i++){const near=clamp(.5-((pz[i]!+pz[i-1]!)/2)/(2*R)),wv=.7+1.9*near;
         ctx.beginPath();ctx.moveTo(px[i-1]!,py[i-1]!);ctx.lineTo(px[i]!,py[i]!);
@@ -76,8 +76,8 @@ export function LoginScene({mood,fill,dark,copy}:{mood:SceneMood;fill:number;dar
         ctx.stroke();}ctx.globalAlpha=1;}
       // once calm, the heart glows from inside and small lights travel along the thread
       if(c>.75){const g=clamp((c-.75)/.25)**2,hx=bigBrain[0]+ox*7,hy=bigBrain[1]+oy*5,grad=ctx.createRadialGradient(hx,hy-10,4,hx,hy,90*beat);
-        grad.addColorStop(0,`rgba(255,246,240,${(.55*g).toFixed(3)})`);grad.addColorStop(1,'rgba(255,240,235,0)');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(hx,hy,92*beat,0,Math.PI*2);ctx.fill();
-        ctx.shadowColor='rgba(255,220,240,.9)';ctx.shadowBlur=10;ctx.fillStyle=`rgba(255,255,255,${(.9*g).toFixed(3)})`;
+        grad.addColorStop(0,`rgba(255,246,240,${(.55*g).toFixed(3)})`);grad.addColorStop(1,'rgba(247,242,233,0)');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(hx,hy,92*beat,0,Math.PI*2);ctx.fill();
+        ctx.shadowColor='rgba(239,231,218,.9)';ctx.shadowBlur=10;ctx.fillStyle=`rgba(255,255,255,${(.9*g).toFixed(3)})`;
         for(let j=0;j<4;j++){const i=Math.floor(((time*.09+j/4)%1)*(N-1));ctx.beginPath();ctx.arc(px[i]!,py[i]!,2.6,0,Math.PI*2);ctx.fill();}ctx.shadowBlur=0;}
       const cap:Caption=errorLeft>0||c<.5?'tangled':c<.93?'untangling':'calm';if(cap!==lastCaption){lastCaption=cap;setCaption(cap);}
       if(!reduced&&visible)raf=requestAnimationFrame(draw);
@@ -99,25 +99,25 @@ export function LoginScene({mood,fill,dark,copy}:{mood:SceneMood;fill:number;dar
     <div className="v2-login-stage" aria-hidden="true">
       <svg viewBox={`0 0 ${W} ${H}`} className="v2-login-heads" data-dark={dark||undefined}>
         <defs>
-          <linearGradient id="v2-head-big" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffb79f"/><stop offset=".55" stopColor="#f48a74"/><stop offset="1" stopColor="#e2685a"/></linearGradient>
-          <radialGradient id="v2-head-big-light" cx=".38" cy=".22" r=".55"><stop offset="0" stopColor="#fff" stopOpacity=".55"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></radialGradient>
-          <linearGradient id="v2-head-small" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4a3d9c"/><stop offset=".6" stopColor="#2a2263"/><stop offset="1" stopColor="#17133b"/></linearGradient>
-          <radialGradient id="v2-head-small-light" cx=".25" cy=".25" r=".6"><stop offset="0" stopColor="#b9a8ff" stopOpacity=".55"/><stop offset="1" stopColor="#b9a8ff" stopOpacity="0"/></radialGradient>
-          <radialGradient id="v2-ring"><stop offset=".86" stopColor="#fff" stopOpacity="0"/><stop offset=".97" stopColor="#fff" stopOpacity=".22"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></radialGradient>
-          <radialGradient id="v2-mind-glow"><stop offset="0" stopColor="#fff4ee" stopOpacity=".5"/><stop offset="1" stopColor="#fff4ee" stopOpacity="0"/></radialGradient>
-          <filter id="v2-head-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="9" floodColor="#3b2a7a" floodOpacity=".26"/></filter>
+          <linearGradient id="v2-head-big" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d9be96"/><stop offset=".55" stopColor="#c8a46b"/><stop offset="1" stopColor="#b08a52"/></linearGradient>
+          <radialGradient id="v2-head-big-light" cx=".38" cy=".22" r=".55"><stop offset="0" stopColor="#ffffff" stopOpacity=".55"/><stop offset="1" stopColor="#ffffff" stopOpacity="0"/></radialGradient>
+          <linearGradient id="v2-head-small" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2e4b47"/><stop offset=".6" stopColor="#1d3634"/><stop offset="1" stopColor="#10201f"/></linearGradient>
+          <radialGradient id="v2-head-small-light" cx=".25" cy=".25" r=".6"><stop offset="0" stopColor="#7fb5ab" stopOpacity=".55"/><stop offset="1" stopColor="#7fb5ab" stopOpacity="0"/></radialGradient>
+          <radialGradient id="v2-ring"><stop offset=".86" stopColor="#ffffff" stopOpacity="0"/><stop offset=".97" stopColor="#ffffff" stopOpacity=".22"/><stop offset="1" stopColor="#ffffff" stopOpacity="0"/></radialGradient>
+          <radialGradient id="v2-mind-glow"><stop offset="0" stopColor="#f7f2e9" stopOpacity=".5"/><stop offset="1" stopColor="#f7f2e9" stopOpacity="0"/></radialGradient>
+          <filter id="v2-head-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="9" floodColor="#1d3634" floodOpacity=".26"/></filter>
           <clipPath id="v2-head-clip-big"><path d={HEAD} transform={at(BIG)}/></clipPath>
         </defs>
         <g ref={big}>
           <path d={HEAD} transform={at(BIG)} fill="url(#v2-head-big)" filter="url(#v2-head-shadow)"/>
           <path d={HEAD} transform={at(BIG)} fill="url(#v2-head-big-light)"/>
           <g clipPath="url(#v2-head-clip-big)"><g ref={rings} transform={`translate(${bigBrain[0]} ${bigBrain[1]})`}><circle r="110" fill="url(#v2-mind-glow)"/><circle r="128" fill="url(#v2-ring)"/><circle r="168" fill="url(#v2-ring)" opacity=".55"/></g></g>
-          <path d={HEAD} transform={at(BIG)} fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth=".8"/>
+          <path d={HEAD} transform={at(BIG)} fill="none" stroke="#ffffff" strokeOpacity=".35" strokeWidth=".8"/>
         </g>
         <g ref={small} className="v2-head-small">
           <path d={HEAD} transform={at(SMALL)} fill="url(#v2-head-small)" filter="url(#v2-head-shadow)"/>
           <path d={HEAD} transform={at(SMALL)} fill="url(#v2-head-small-light)"/>
-          <path d={HEAD} transform={at(SMALL)} fill="none" stroke="#c9bbff" strokeOpacity=".4" strokeWidth=".9"/>
+          <path d={HEAD} transform={at(SMALL)} fill="none" stroke="#a5cec4" strokeOpacity=".4" strokeWidth=".9"/>
         </g>
       </svg>
       <canvas ref={canvas}/>

@@ -25,5 +25,5 @@ export default async function SanadPage({searchParams}:{searchParams:Promise<Rec
 
 export async function generateViewport():Promise<Viewport> {
   const value=(await cookies()).get('sanad_appearance')?.value;
-  return {themeColor:value==='night'?'#12111c':'#f7f5ff',colorScheme:value==='night'?'dark':'light'};
+  return {themeColor:value==='night'?'#10201f':'#f2f8f6',colorScheme:value==='night'?'dark':'light'};
 }
