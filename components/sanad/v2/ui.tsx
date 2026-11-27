@@ -1,11 +1,13 @@
 'use client';
-import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useRef,useState,useSyncExternalStore,type ReactNode} from 'react';
 import {animate,motion,useReducedMotion} from 'motion/react';
 import {useSanad} from '../core';
 import {v2Text,type V2Key} from '@/lib/sanad/i18n/v2';
 
 export function useV2(){const ctx=useSanad();const t=(key:V2Key,vars?:Record<string,string|number>)=>v2Text(ctx.locale,key,vars);return {...ctx,v:t};}
-export function useCalm(){const system=useReducedMotion();const [doc]=useState(()=>typeof document!=='undefined'&&document.querySelector('.sn-app')?.getAttribute('data-motion')==='reduced');return Boolean(system)||doc;}
+// Same value on the server and during hydration (false), then the patient's real preference: no hydration mismatch.
+const noSubscribe=()=>()=>{};
+export function useCalm(){const system=useReducedMotion();const doc=useSyncExternalStore(noSubscribe,()=>document.querySelector('.sn-app')?.getAttribute('data-motion')==='reduced',()=>false);return Boolean(system)||doc;}
 export const haptic=(ms=8)=>{try{if(typeof navigator!=='undefined'&&'vibrate' in navigator)navigator.vibrate(ms);}catch{}};
 export const spring={type:'spring',stiffness:260,damping:26} as const;
 
@@ -39,7 +41,7 @@ function blobPath(scales:number[],cx=100,cy=100,r=78){
 }
 const mouths:Record<Mood,string>={happy:'M84 118 Q100 134 116 118',calm:'M86 120 Q100 128 114 120',excited:'M82 116 Q100 140 118 116',tired:'M88 124 Q100 122 112 124',sad:'M86 128 Q100 116 114 128',anxious:'M86 124 Q93 119 100 124 Q107 129 114 124'};
 export function Blob({mood='calm',size=180,label}:{mood?:Mood;size?:number;label?:string}){
- const calm=useCalm(),[squash,setSquash]=useState(0),id='b'+useId().replace(/:/g,'');
+ const calm=useCalm(),[squash,setSquash]=useState(0),id=`blob-${mood}-${size}`;
  const [a,b]=moodTone[mood];const eyesY=mood==='tired'?100:96;
  return <motion.button type="button" className="v2-blob" style={{width:size,height:size}} aria-label={label} onClick={()=>{setSquash(s=>s+1);haptic(10);}} animate={calm?undefined:{scale:[1,1.035,1]}} transition={calm?undefined:{duration:4,repeat:Infinity,ease:'easeInOut'}}>
   <motion.svg key={squash} viewBox="0 0 200 200" width={size} height={size} initial={calm||!squash?false:{scaleY:.86,scaleX:1.1}} animate={{scaleY:1,scaleX:1}} transition={{type:'spring',stiffness:420,damping:12}} aria-hidden="true">
@@ -67,8 +69,10 @@ export function Burst({show}:{show:boolean}){const calm=useCalm();if(!show||calm
 // Keyed by the signed-in profile: on a shared phone another account never inherits this choice.
 export function useShareDaily(){
  const {state}=useSanad(),key='sanad-v2-share-daily:'+state.profile.id;
- const [on,setOn]=useState(()=>{try{return typeof localStorage!=='undefined'&&localStorage.getItem(key)==='1';}catch{return false;}});
- const set=(value:boolean)=>{setOn(value);try{localStorage.setItem(key,value?'1':'0');}catch{/* private mode: choice lasts this session */}};
+ // Read after hydration (server and first client render agree on off), then the saved choice.
+ const saved=useSyncExternalStore(noSubscribe,()=>{try{return localStorage.getItem(key)==='1';}catch{return false;}},()=>false);
+ const [chosen,setChosen]=useState<boolean|null>(null),on=chosen??saved;
+ const set=(value:boolean)=>{setChosen(value);try{localStorage.setItem(key,value?'1':'0');}catch{/* private mode: choice lasts this session */}};
  return [on,set] as const;
 }
 export function ShareDailyToggle({on,onChange}:{on:boolean;onChange:(value:boolean)=>void}){const {v}=useV2();return <label className="v2-share"><input type="checkbox" checked={on} onChange={e=>onChange(e.target.checked)}/><span><strong>{v('ciShare')}</strong><small>{v('ciShareNote')}</small></span></label>;}

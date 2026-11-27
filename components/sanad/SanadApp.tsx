@@ -47,12 +47,12 @@ async function api(path:string,body?:Body,signal?:AbortSignal){
  const controller=new AbortController(),abort=()=>controller.abort();if(signal?.aborted)controller.abort();else signal?.addEventListener('abort',abort,{once:true});const timeout=setTimeout(abort,20000);
  try{const response=await fetch(`/api/sanad/${path}`,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,signal:controller.signal});const data=await response.json().catch(()=>({}));if(!response.ok)throw new ApiError(response.status,data.error||'error');return data;}finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
 }
-export function SanadApp({initialAppearance='light'}:{initialAppearance?:'light'|'night'}={}){
- const [appearance,setAppearance]=useState(initialAppearance),[state,setState]=useState<PatientState|null>(null),[locale,setLocale]=useState<Locale>('fr');
- const [auth,setAuth]=useState(false),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[notice,setNotice]=useState<CopyKey|null>(null),[error,setError]=useState<CopyKey|null>(null),[offline,setOffline]=useState(false);
+export function SanadApp({initialAppearance='light',initialState=null,initialQuery=''}:{initialAppearance?:'light'|'night';initialState?:PatientState|null;initialQuery?:string}={}){
+ const [appearance,setAppearance]=useState(initialAppearance),[state,setState]=useState<PatientState|null>(initialState),[locale,setLocale]=useState<Locale>(initialState&&locales.includes(initialState.profile.locale)?initialState.profile.locale:'fr');
+ const [auth,setAuth]=useState(Boolean(initialState)),[loading,setLoading]=useState(!initialState),[busy,setBusy]=useState(false),[notice,setNotice]=useState<CopyKey|null>(null),[error,setError]=useState<CopyKey|null>(null),[offline,setOffline]=useState(false);
  const [logoutOpen,setLogoutOpen]=useState(false),[keepEncrypted,setKeepEncrypted]=useState(false);
  const [restoredDraft,setRestoredDraft]=useState<OfflineDraft|undefined>();
- const [route,setRoute]=useState<ProductRoute>({screen:'today'}),[quick,setQuick]=useState(false),[urgent,setUrgent]=useState(false),[orientationDismissed,setOrientationDismissed]=useState(false),[showPassword,setShowPassword]=useState(false),[pending,setPending]=useState<(()=>void)|null>(null);
+ const [route,setRoute]=useState<ProductRoute>(()=>readRoute(new URLSearchParams(initialQuery))),[quick,setQuick]=useState(false),[urgent,setUrgent]=useState(false),[orientationDismissed,setOrientationDismissed]=useState(false),[showPassword,setShowPassword]=useState(false),[pending,setPending]=useState<(()=>void)|null>(null);
  const dirtySources=useRef(new Set<string>()),dirty=useRef(false),main=useRef<HTMLElement>(null),requestLock=useRef(false),pendingKeys=useRef(new Map<string,string>()),commandAbort=useRef<AbortController|null>(null),url=useRef('');
  const systemReduced=useMotionPreference(),preferences=state?.records.find(r=>r.kind==='preferences')?.body||{},reduced=systemReduced||preferences.motion==='reduced';
  const m=(key:MasterKey)=>masterText(locale,key);
