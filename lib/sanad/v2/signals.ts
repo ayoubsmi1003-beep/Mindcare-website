@@ -75,3 +75,13 @@ export function thread(records:readonly Rec[]):ThreadItem[]{
   return {id:r.id,kind:r.kind,at,day:at.length===10?at:algiersDay(at),group:groupOf[r.kind],title,detail:detail.slice(0,220),record:r};
  }).sort((a,b)=>b.at.localeCompare(a.at));
 }
+
+/** True when the patient's own last week looks like their own hard stretches: several difficult days, or nights
+ * clearly shorter than their own usual. Compared with themselves only; never an alert sent to anyone. */
+export function ownWarning(daily:readonly DailyObservation[],today:string){
+ const week=lastDays(daily,today,7),before=lastDays(daily,addDays(today,-7),35);
+ const hard=week.filter(r=>moodLevel(r.checkin?.mood)===1).length;
+ const sleep=(rows:typeof week)=>{const s=rows.flatMap(r=>typeof r.checkin?.sleepHours==='number'?[r.checkin.sleepHours]:[]);return s.length>=3?s.reduce((a,b)=>a+b,0)/s.length:null;};
+ const now=sleep(week),usual=sleep(before);
+ return hard>=3||(now!==null&&usual!==null&&now<=usual-1);
+}

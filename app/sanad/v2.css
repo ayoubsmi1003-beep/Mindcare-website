@@ -242,3 +242,13 @@
 .sn-app[data-theme=night] .v2-welcome{background:linear-gradient(135deg,rgba(111,99,246,.38),rgba(63,185,140,.16));color:#F1EEFF}
 .sn-app[data-theme=night] .v2-welcome p{color:#D9D4F2}
 .sn-app[data-theme=night] .v2-pill-button{background:#F1EEFF;color:#1B1736}
+
+/* Mon signal d'alerte */
+.v2-plan{max-width:620px}
+.v2-plan-warn{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:22px;background:linear-gradient(135deg,var(--v2-coral-soft),var(--v2-lav-soft));color:var(--v2-ink)}
+.v2-plan-warn p{margin:4px 0 0;font-size:13.5px;color:var(--v2-muted)}
+.sn-app .v2-plan-doctor{font-size:17px!important;line-height:1.5;opacity:.92!important}
+.v2-plan-urgent{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:22px;background:var(--v2-coral-soft)}
+.v2-plan-urgent p{margin:0;font-size:14px}
+.v2-plan .v2-cta{display:inline-flex;gap:8px;justify-content:center;align-items:center}
+.sn-app .v2-plan-cta{border:0;font:inherit;text-align:start;cursor:pointer;width:100%}.v2-plan-cta span{display:flex;flex-direction:column;gap:2px}.v2-plan-cta small{color:var(--v2-muted)}

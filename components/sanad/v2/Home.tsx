@@ -4,7 +4,7 @@ import {motion} from 'motion/react';
 import {ArrowRight,Bell,Check,ClipboardCheck,Moon,CalendarHeart,Pill,Target,NotebookPen,LifeBuoy,Sparkles} from 'lucide-react';
 import {useDailyObservations,useMasterData,mergeCurrentRecords} from '../useMasterData';
 import {useV2,Stagger,item,CountUp,Progress,Blob,Burst,haptic,useShareDaily,type Mood} from './ui';
-import {algiersDay,addDays,nextAppointment,activeTreatments,dosesFor,weekSummary,personalInsight,isActive,algiersTime,type Dose} from '@/lib/sanad/v2/signals';
+import {ownWarning,algiersDay,addDays,nextAppointment,activeTreatments,dosesFor,weekSummary,personalInsight,isActive,algiersTime,type Dose} from '@/lib/sanad/v2/signals';
 
 export function useDoses(day:string){
  const {state}=useV2();
