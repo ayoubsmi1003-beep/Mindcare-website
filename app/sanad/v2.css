@@ -271,3 +271,5 @@
 .v2-story-words{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:baseline;font-family:var(--v2-serif)}
 .sn-app .v2-month-cta{display:flex;gap:10px;align-items:center;border:0;border-radius:22px;padding:14px 16px;background:linear-gradient(120deg,#5B52E8,#9A8BFF);color:#fff;font:inherit;cursor:pointer;box-shadow:0 14px 28px -14px rgba(91,82,232,.7)}
 .v2-month-cta span{font-size:20px}
+.v2-livewave{display:block;width:100%;max-width:320px;height:56px}
+.mc-recorder-actions{flex-wrap:wrap}
