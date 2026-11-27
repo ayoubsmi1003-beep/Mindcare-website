@@ -35,7 +35,7 @@ export function readRoute(query:URLSearchParams):ProductRoute{
   if(section==='conversation')return {screen:'chat'};
   const value=query.get('exercise');return {screen:'resources',...(exercises.includes(value as ResourceId)?{resource:value as ResourceId}:{})};
  }
- if(view==='cabinet')return section==='messages'?{screen:'messages'}:section==='treatment'?{screen:'treatment'}:{screen:'appointments',section:section==='documents'?'documents':'appointments'};
+ if(view==='cabinet')return section==='messages'?{screen:'messages'}:section==='treatment'?{screen:'treatment'}:{screen:'appointments',section:section==='documents'?'documents':section==='prepare'?'prepare':'appointments'};
  if(view==='settings')return {screen:'space'};
  if(view==='home'&&['checkin','help','notifications'].includes(section||''))return {screen:section as Screen};
  return {screen:'today'};

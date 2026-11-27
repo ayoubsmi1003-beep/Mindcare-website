@@ -12,11 +12,11 @@ import {upgradeSanad} from './sanad-upgrade.mjs';
 import {hashPassword} from '../lib/sanad/server/crypto.mjs';
 if(!process.argv.includes('--synthetic')||process.env.VERCEL||process.env.VERCEL_ENV)throw Error('Synthetic loopback only');
 const root=fileURLToPath(new URL('../',import.meta.url)),clinic=(await import('./local-paths.cjs')).default.clinicRoot,bin=(await import('./local-paths.cjs')).default.pgBin;
-const dir=await mkdtemp(join(tmpdir(),'sanad-master-runtime-')),data=join(dir,'data'),instance=randomUUID(),clinicId='b0000000-0000-4000-8000-000000000001',key=randomBytes(32).toString('hex'),password=randomBytes(32).toString('hex');
+const dir=await mkdtemp(join(tmpdir(),'sanad-master-runtime-')),data=join(dir,'data'),instance=randomUUID(),clinicId=process.argv.includes('--demo')?'d0000000-0000-4000-8000-0000000000c1':'b0000000-0000-4000-8000-000000000001',key=process.env.SANAD_LINK_BRIDGE_KEY||randomBytes(32).toString('hex'),password=randomBytes(32).toString('hex');
 const baseEnv=Object.fromEntries(Object.entries(process.env).filter(([key])=>!/^PG|DATABASE_URL|MINDCARE.*DATABASE|SANAD_|AFTERCARE_|VERCEL|NODE_OPTIONS/i.test(key)));
 const run=(name,args)=>execFileSync(join(bin,name+'.exe'),args,{stdio:'ignore',windowsHide:true,timeout:180000,env:baseEnv});
 async function freePort(){const socket=createServer();await new Promise((r,j)=>socket.once('error',j).listen(0,'127.0.0.1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));return port;}
-const port=await freePort(),webPort=await freePort(),clinicPort=await freePort();let admin,web,doctor,started=false,stopping=false;
+const port=await freePort(),webPort=await freePort(),clinicPort=Number(process.env.SANAD_LINK_CLINIC_PORT)||await freePort();let admin,web,doctor,started=false,stopping=false;
 async function stop(){if(stopping)return;stopping=true;if(doctor?.stdin.writable)doctor.stdin.write('STOP\n');if(web?.pid){try{execFileSync('taskkill',['/PID',String(web.pid),'/T','/F'],{stdio:'ignore',windowsHide:true});}catch{}}await admin?.end();if(started){run('pg_ctl',['-D',data,'-m','fast','-w','stop']);started=false;}const actual=await realpath(dir);assert.equal(dirname(actual).toLowerCase(),(await realpath(tmpdir())).toLowerCase());assert.ok(actual.toLowerCase().includes('sanad-master-runtime-'));await rm(actual,{recursive:true,force:true,maxRetries:10,retryDelay:200});console.log('Synthetic portal stopped and its owned temporary data cleared.');process.stdin.pause();}
 try{
  run('initdb',['-D',data,'-U','postgres','-A','trust','--no-sync','--no-locale','-E','UTF8']);run('pg_ctl',['-D',data,'-l',join(dir,'postgres.log'),'-o',`-h 127.0.0.1 -p ${port}`,'-w','start']);started=true;

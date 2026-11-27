@@ -227,3 +227,15 @@
 .v2-share{display:flex;gap:12px;align-items:flex-start;text-align:start;padding:12px 14px;border-radius:18px;background:var(--v2-glass);border:1px solid var(--v2-line);cursor:pointer}
 .v2-share input{width:22px;height:22px;accent-color:var(--v2-primary);margin-top:2px;flex:0 0 auto}
 .v2-share span{display:flex;flex-direction:column;gap:2px}.v2-share strong{font-size:14px}.v2-share small{font-size:12.5px;color:var(--v2-muted)}
+
+/* Avant ma séance */
+.v2-prep{max-width:620px}
+.v2-prep-block{padding:16px;border-radius:24px;display:flex;flex-direction:column;gap:8px}
+.v2-prep-block h2{margin:6px 0 0;font-size:16px;display:flex;gap:6px;align-items:center}
+.v2-prep-block textarea,.v2-jar-add input{border-radius:16px;border:1px solid var(--v2-line);background:var(--v2-glass-strong);padding:12px 14px;font:inherit;color:var(--v2-ink);resize:vertical;line-height:1.5}
+.v2-jar{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.v2-jar li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--v2-lav-soft)}
+.v2-jar li button{border:0;background:none;color:var(--v2-muted);cursor:pointer}
+.v2-jar-add{display:flex;gap:8px;align-items:center}.v2-jar-add input{flex:1}
+.v2-prep .v2-cta{display:inline-flex;gap:8px;justify-content:center;align-items:center}
+.v2-dark-eyebrow svg{vertical-align:-2px}
