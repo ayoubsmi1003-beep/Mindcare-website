@@ -47,16 +47,16 @@ export async function gate<T>(name: string, args: unknown[] = []): Promise<T> {
 }
 export const tokenHash = (token: string) => digest(typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : 'invalid');
 export async function assertEnvironment(): Promise<void> { await gate('assert_environment'); }
-// Owner's request (2026-11-27): the single fictional demo account also opens with the owner's chosen number and the
-// password « admin ». Only the SHA-256 of the normalized number is kept here, so the code never shows it.
+// Owner's request (2026-11-27): the single fictional demo account also opens with the owner's chosen number (password reset
+// in the database to the owner's choice). Only the SHA-256 of the normalized number is kept here, so the code never shows it.
 // Synthetic mode only (this backend refuses any other mode); rate limiting and server sessions are unchanged.
-const DEMO_ALIAS_DIGEST = '2bbb83342e77f704030820900f69f2d6cebdfb6e27dcb2f4ef0df8fb997fcdfc', DEMO_ALIAS_PASSWORD = 'admin', DEMO_PHONE = '+447700900001';
+const DEMO_ALIAS_DIGEST = '2bbb83342e77f704030820900f69f2d6cebdfb6e27dcb2f4ef0df8fb997fcdfc', DEMO_PHONE = '+447700900001';
 export async function signIn(phone: string, password: string, ip: string): Promise<{ token: string; expiresAt: string }> {
   const own = normalizePhone(phone);
   const alias = process.env.SANAD_MODE === 'synthetic' && own !== null && digest(own) === DEMO_ALIAS_DIGEST;
   const normalized = alias ? DEMO_PHONE : own ?? 'invalid';
   const candidate = await gate<{ id: string; hash: string; revision: number; limited?: boolean } | null>('auth_candidate', [normalized, digest(typeof ip === 'string' ? ip.slice(0, 200) : 'unknown')]);
-  const valid = alias ? password === DEMO_ALIAS_PASSWORD && Boolean(candidate?.hash) : await verifyPassword(password, candidate?.hash);
+  const valid = await verifyPassword(password, candidate?.hash);
   if (candidate?.limited) throw new Error('RATE_LIMITED');
   if (!valid || !candidate) throw new Error('UNAUTHENTICATED');
   const token = randomBytes(32).toString('base64url');
