@@ -12,8 +12,9 @@ export function useDoses(day:string){
  const records=mergeCurrentRecords(state.records.filter(r=>r.kind==='adherence'),adherence.items);
  return {doses:dosesFor(day,activeTreatments(state.records),records),loading:adherence.loading};
 }
-export function useMarkDose(){
- const {save,command}=useV2(),[share]=useShareDaily();const [pending,setPending]=useState<string|null>(null);
+/** `share`: the patient's current choice, shown next to where the dose is marked. */
+export function useMarkDose(share=false){
+ const {save,command}=useV2();const [pending,setPending]=useState<string|null>(null);
  async function mark(d:Dose,status:'taken'|'forgotten'){if(pending)return;setPending(d.key);haptic(12);try{const saved=await save('adherence',{treatmentId:d.treatment.id,treatmentVersion:d.treatment.version,scheduledAt:d.scheduledAt,status},d.record);if(saved&&share)await command({action:'share',id:saved.id,version:saved.version,shared:true});}finally{setPending(null);}}
  return {mark,pending};
 }
@@ -23,7 +24,7 @@ export function Home({onHelp,onBell,unread}:{onHelp:()=>void;onBell:()=>void;unr
  const {state,locale,go,v,save,busy}=useV2();const [now]=useState(()=>Date.now());
  const today=algiersDay(),obs=useDailyObservations(addDays(today,-29),today);
  const week=weekSummary(obs.daily,today),insight=personalInsight(obs.daily),visit=nextAppointment(state.records,new Date(now));
- const {doses}=useDoses(today),{mark,pending}=useMarkDose();
+ const {doses}=useDoses(today),[share]=useShareDaily(),{mark,pending}=useMarkDose(share);
  const checkin=state.records.find(r=>r.kind==='checkin'&&r.body.date===today);
  const responses=state.records.filter(r=>r.kind==='missionResponse'&&r.body.status==='completed').map(r=>r.body.missionId);
  const missions=state.records.filter(r=>r.kind==='mission'&&!responses.includes(r.id)).slice(0,2);

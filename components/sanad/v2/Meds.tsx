@@ -3,7 +3,7 @@ import {useState,type FormEvent} from 'react';
 import {motion,AnimatePresence} from 'motion/react';
 import {Pill,Sun,SunMedium,MoonStar,Check,BellOff,Sparkles} from 'lucide-react';
 import {useMasterData,mergeCurrentRecords} from '../useMasterData';
-import {useV2,Stagger,item,Progress,Burst,haptic,useCalm} from './ui';
+import {useV2,Stagger,item,Progress,Burst,haptic,useCalm,useShareDaily,ShareDailyToggle} from './ui';
 import {useMarkDose,DoseStatus} from './Home';
 import {algiersDay,addDays,activeTreatments,dosesFor,doseProgress,type Part} from '@/lib/sanad/v2/signals';
 const parts:{key:Part;Icon:typeof Sun}[]=[{key:'morning',Icon:Sun},{key:'noon',Icon:SunMedium},{key:'evening',Icon:MoonStar}];
@@ -15,7 +15,7 @@ export function Meds(){
  const from=addDays(today,-13),history=useMasterData('journey',{kind:'adherence',from,to:today});
  const adherence=mergeCurrentRecords(state.records.filter(r=>r.kind==='adherence'),history.items);
  const treatments=activeTreatments(state.records),doses=dosesFor(day,treatments,adherence),shown=part==='all'?doses:doses.filter(d=>d.part===part);
- const {mark,pending}=useMarkDose(),progress=doseProgress(doses),editable=day===today||day===addDays(today,-1);
+ const [share,setShare]=useShareDaily(),{mark,pending}=useMarkDose(share),progress=doseProgress(doses),editable=day===today||day===addDays(today,-1);
  const week=Array.from({length:7},(_,i)=>addDays(today,i-3));
  const grid=Array.from({length:14},(_,i)=>{const d=addDays(today,i-13),list=dosesFor(d,treatments,adherence);const p=doseProgress(list);return {d,ratio:p.total?p.taken/p.total:null};});
  const [effectFor,setEffectFor]=useState<string|null>(null),[effectText,setEffectText]=useState('');
@@ -42,6 +42,7 @@ export function Meds(){
   {treatments.map(t=>{const n=daysSince(t.validFrom,today),check=[3,7,14].find(k=>n>=k&&n<k+3);return <section key={t.id} className="v2-medcard v2-glass"><header><span className="v2-dose-icon"><Pill size={19}/></span><div><strong>{t.name}</strong><small>{t.dose}{t.schedule.length?` · ${t.schedule.join(' · ')}`:` · ${v('medsAsNeeded')}`}</small></div>{n>=0&&n<=14&&<span className="v2-chip v2-chip-pending"><Sparkles size={12}/>{v('medsChange',{d:fmt(algiersDay(t.validFrom),{day:'numeric',month:'short'})})}</span>}</header>{t.instructions&&<p>{t.instructions}</p>}{!t.remindersUntil&&<p className="v2-muted"><BellOff size={13}/>{v('medsReminders')}</p>}
    {check&&<AnimatePresence initial={false}>{effectFor===t.id?<motion.form key="f" className="v2-effect" onSubmit={e=>void sendEffect(e,t.id)} initial={{opacity:0,height:0}} animate={{opacity:1,height:'auto'}}><label><span>{v('medsEffectsNote',{n:check})}</span><textarea rows={2} maxLength={2000} value={effectText} onChange={e=>setEffectText(e.target.value)}/></label><button type="submit" className="v2-cta" disabled={busy||!effectText.trim()}>{v('ciSave')}</button></motion.form>:<motion.button key="b" type="button" className="v2-effect-ask" onClick={()=>setEffectFor(t.id)}><strong>{v('medsEffects')}</strong><small>{v('medsEffectsNote',{n:check})}</small></motion.button>}</AnimatePresence>}
   </section>;})}
+  <ShareDailyToggle on={share} onChange={setShare}/>
   <section className="v2-regularity v2-glass"><h2>{v('medsWeek')}</h2><div className="v2-heat">{grid.map(g=><i key={g.d} title={g.d} style={{opacity:g.ratio===null?.25:.3+g.ratio*.7}} className={g.ratio===1?'is-full':g.ratio===null?'is-none':''}/>)}</div></section>
  </div>;
 }

@@ -64,10 +64,11 @@ export function Burst({show}:{show:boolean}){const calm=useCalm();if(!show||calm
 
 /** The patient's last choice for sharing daily entries, remembered on this device only (a convenience, not consent:
  * every share is still an explicit, audited, revocable share of one exact revision). */
-const SHARE_KEY='sanad-v2-share-daily';
+// Keyed by the signed-in profile: on a shared phone another account never inherits this choice.
 export function useShareDaily(){
- const [on,setOn]=useState(()=>{try{return typeof localStorage!=='undefined'&&localStorage.getItem(SHARE_KEY)==='1';}catch{return false;}});
- const set=(value:boolean)=>{setOn(value);try{localStorage.setItem(SHARE_KEY,value?'1':'0');}catch{/* private mode: choice lasts this session */}};
+ const {state}=useSanad(),key='sanad-v2-share-daily:'+state.profile.id;
+ const [on,setOn]=useState(()=>{try{return typeof localStorage!=='undefined'&&localStorage.getItem(key)==='1';}catch{return false;}});
+ const set=(value:boolean)=>{setOn(value);try{localStorage.setItem(key,value?'1':'0');}catch{/* private mode: choice lasts this session */}};
  return [on,set] as const;
 }
 export function ShareDailyToggle({on,onChange}:{on:boolean;onChange:(value:boolean)=>void}){const {v}=useV2();return <label className="v2-share"><input type="checkbox" checked={on} onChange={e=>onChange(e.target.checked)}/><span><strong>{v('ciShare')}</strong><small>{v('ciShareNote')}</small></span></label>;}

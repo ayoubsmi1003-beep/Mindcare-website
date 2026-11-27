@@ -1,6 +1,7 @@
 -- Aftercare V2: the patient may share an exact revision of a daily check-in, a dose record or a reported effect
 -- with the clinic (clinic forward 237 admits these kinds). Same gate as 007; only the shareable kinds change.
--- Sharing stays explicit, per revision, revocable and audited; nothing is shared by default.
+-- Each share is still one exact, revocable, audited revision. The patient may opt in once (per account, shown on the
+-- check-in and treatment screens) to share each new daily entry as it is saved; nothing is shared by default.
 set local role sanad_owner;
 create or replace function sanad.set_share(p_instance uuid,p_token text,p_id uuid,p_version integer,p_shared boolean,p_key text) returns jsonb language plpgsql security definer set search_path=pg_catalog,sanad as $$
 declare p uuid;r sanad.records;s sanad.shares;req jsonb;cached sanad.idempotency;result jsonb;body jsonb;parent record;
