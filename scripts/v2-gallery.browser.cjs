@@ -23,7 +23,7 @@ const map={today:'view=home',checkin:'view=home&section=checkin',notifications:'
   if(locale!=='fr')await page.request.post(origin+'/api/sanad/command',{headers:{Origin:origin},data:{action:'save',kind:'preferences',body:{locale,onboardingVersion:1},idempotencyKey:crypto.randomUUID()}}).catch(()=>{});
   for(const screen of screens){
    await page.goto(`${origin}/sanad?${map[screen]||screen}`,{waitUntil:'networkidle',timeout:120000}).catch(()=>{});
-   await page.waitForSelector('main#sn-content, .sn-login',{timeout:120000}).catch(()=>{});await page.waitForLoadState('networkidle').catch(()=>{});await page.waitForFunction(()=>{const m=document.querySelector('main#sn-content');return m&&m.innerText.length>40&&!/Chargement|Loading|se prépare/.test(m.innerText.slice(0,200));},null,{timeout:90000}).catch(()=>{});await page.waitForTimeout(reduced?300:1200);
+   await page.waitForSelector('main#sn-content, .v2-login',{timeout:120000}).catch(()=>{});await page.waitForLoadState('networkidle').catch(()=>{});await page.waitForFunction(()=>{const m=document.querySelector('main#sn-content');return m&&m.innerText.length>40&&!/Chargement|Loading|se prépare/.test(m.innerText.slice(0,200));},null,{timeout:90000}).catch(()=>{});await page.waitForTimeout(reduced?300:1200);
    const file=join(out,`${label}-${screen}-${width}-${theme}-${locale}.png`);
    // Viewport shots (a full-page capture misplaces the fixed nav): first fold, then scrolled to the end.
    await page.screenshot({path:file});
