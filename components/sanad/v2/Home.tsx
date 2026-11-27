@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {motion} from 'motion/react';
 import {ArrowRight,Bell,Check,ClipboardCheck,Moon,CalendarHeart,Pill,Target,NotebookPen,LifeBuoy,Sparkles} from 'lucide-react';
 import {useDailyObservations,useMasterData,mergeCurrentRecords} from '../useMasterData';
-import {useV2,Stagger,item,CountUp,Progress,Blob,Burst,haptic,useShareDaily,type Mood} from './ui';
+import {useV2,Stagger,item,CountUp,Progress,Blob,Burst,haptic,useShareDaily,useCalm,type Mood} from './ui';
 import {ownWarning,algiersDay,addDays,nextAppointment,activeTreatments,dosesFor,weekSummary,personalInsight,isActive,algiersTime,type Dose} from '@/lib/sanad/v2/signals';
 
 export function useDoses(day:string){
@@ -21,7 +21,7 @@ export function useMarkDose(share=false){
 export function DoseStatus({d}:{d:Dose}){const {v}=useV2();return <span className={`v2-chip v2-chip-${d.status}`}>{d.status==='taken'?v('takenAt',{t:d.recordedAt?algiersTime(d.recordedAt):d.time}):d.status==='forgotten'?v('forgotten'):d.status==='not_taken'?v('notTaken'):v('toTake',{t:d.time})}</span>;}
 
 export function Home({onHelp,onBell,unread}:{onHelp:()=>void;onBell:()=>void;unread:number}){
- const {state,locale,go,v,save,busy}=useV2();const [now]=useState(()=>Date.now());
+ const {state,locale,go,v,save,busy}=useV2(),calm=useCalm();const [now]=useState(()=>Date.now());
  const today=algiersDay(),obs=useDailyObservations(addDays(today,-29),today);
  const week=weekSummary(obs.daily,today),insight=personalInsight(obs.daily),visit=nextAppointment(state.records,new Date(now));
  const {doses}=useDoses(today),[share]=useShareDaily(),{mark,pending}=useMarkDose(share);
@@ -41,13 +41,13 @@ export function Home({onHelp,onBell,unread}:{onHelp:()=>void;onBell:()=>void;unr
    <div><p>{v(hour<12?'morning':hour<18?'afternoon':'evening')} 👋</p><h1>{state.profile.displayName.split(' ')[0]}</h1><span>{v('subtitle')}</span></div>
    <div className="v2-greet-side"><div className="v2-round-actions"><button type="button" className="v2-round" aria-label={v('ciHelpOpen')} onClick={onHelp}><LifeBuoy size={19}/></button><button type="button" className="v2-round" aria-label="Notifications" onClick={onBell}><Bell size={19}/>{unread>0&&<i className="v2-dot"/>}</button></div><Blob mood={mood} size={104} label={v('taskCheckin')}/></div>
   </header>
-  {welcome&&<motion.div className="v2-welcome" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}><Sparkles size={18}/><div><strong>{v('welcomeTitle')}</strong><p>{v('welcomeBody')}</p></div><button type="button" className="v2-pill-button" disabled={busy} onClick={()=>void save('preferences',{...(state.records.find(r=>r.kind==='preferences')?.body||{}),onboardingVersion:1},state.records.find(r=>r.kind==='preferences'))}>{v('welcomeOk')}</button></motion.div>}
+  {welcome&&<motion.div className="v2-welcome" initial={calm?false:{opacity:0,y:10}} animate={{opacity:1,y:0}}><Sparkles size={18}/><div><strong>{v('welcomeTitle')}</strong><p>{v('welcomeBody')}</p></div><button type="button" className="v2-pill-button" disabled={busy} onClick={()=>void save('preferences',{...(state.records.find(r=>r.kind==='preferences')?.body||{}),onboardingVersion:1},state.records.find(r=>r.kind==='preferences'))}>{v('welcomeOk')}</button></motion.div>}
   <Stagger className="v2-stats">
    <motion.button variants={item} type="button" className="v2-stat" onClick={()=>go('checkin')}><span className="v2-chip-icon v2-lav"><ClipboardCheck size={18}/></span>{week.checkinDays?<strong><CountUp value={week.checkinDays}/><small>/7</small></strong>:<em>{v('inviteCheckin')}</em>}<span>{v('statCheckins')}</span></motion.button>
    <motion.button variants={item} type="button" className="v2-stat" onClick={()=>go('followup')}><span className="v2-chip-icon v2-skyc"><Moon size={18}/></span>{week.sleepMean!==null?<strong><CountUp value={week.sleepMean} format={n=>numberFormat.format(Math.round(n*10)/10)}/><small>{v('hours')}</small></strong>:<em>{v('inviteSleep')}</em>}<span>{v('statSleep')}</span></motion.button>
    <motion.button variants={item} type="button" className="v2-stat" onClick={()=>go('appointments')}><span className="v2-chip-icon v2-coral"><CalendarHeart size={18}/></span>{visit&&visitIn!==null?<strong className="v2-stat-text">{dayLabel(visitIn)}</strong>:<em>{v('inviteVisit')}</em>}<span>{v('statVisit')}</span></motion.button>
   </Stagger>
-  <div className="v2-home-grid"><div className="v2-col"><motion.section className="v2-goal" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:.12}}>
+  <div className="v2-home-grid"><div className="v2-col"><motion.section className="v2-goal" initial={calm?false:{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:.12}}>
    <div className="v2-goal-copy"><span><Target size={15}/>{v('goalLabel')}</span><h2>{done>=total?v('goalDone'):v(total-done===1?'goalLeft1':'goalLeft',{n:total-done})}</h2><p>{v('goalNote')}</p></div>
    <button type="button" className="v2-goal-go" aria-label={v('ciNext')} onClick={()=>go(checkin?'treatment':'checkin')}><ArrowRight size={20}/></button>
    <div className="v2-goal-bar"><Progress value={total?done/total:0} label={v('goalLabel')}/><b>{Math.round(total?done/total*100:0)}%</b></div>

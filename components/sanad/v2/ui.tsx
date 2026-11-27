@@ -5,9 +5,10 @@ import {useSanad} from '../core';
 import {v2Text,type V2Key} from '@/lib/sanad/i18n/v2';
 
 export function useV2(){const ctx=useSanad();const t=(key:V2Key,vars?:Record<string,string|number>)=>v2Text(ctx.locale,key,vars);return {...ctx,v:t};}
-// Same value on the server and during hydration (false), then the patient's real preference: no hydration mismatch.
+// Server render and hydration report 'calm' (true): the server-rendered first paint shows content at once (no opacity-0
+// entrances holding back LCP) and matches the client. After hydration the patient's real preference applies.
 const noSubscribe=()=>()=>{};
-export function useCalm(){const system=useReducedMotion();const doc=useSyncExternalStore(noSubscribe,()=>document.querySelector('.sn-app')?.getAttribute('data-motion')==='reduced',()=>false);return Boolean(system)||doc;}
+export function useCalm(){const system=useReducedMotion();const doc=useSyncExternalStore(noSubscribe,()=>document.querySelector('.sn-app')?.getAttribute('data-motion')==='reduced',()=>true);return Boolean(system)||doc;}
 export const haptic=(ms=8)=>{try{if(typeof navigator!=='undefined'&&'vibrate' in navigator)navigator.vibrate(ms);}catch{}};
 export const spring={type:'spring',stiffness:260,damping:26} as const;
 
