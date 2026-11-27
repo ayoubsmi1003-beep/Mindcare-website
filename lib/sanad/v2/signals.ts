@@ -85,3 +85,7 @@ export function ownWarning(daily:readonly DailyObservation[],today:string){
  const now=sleep(week),usual=sleep(before);
  return hard>=3||(now!==null&&usual!==null&&now<=usual-1);
 }
+
+const STOP=new Set('le la les de des du un une et en à a au aux je j me m ma mon mes ne n pas plus que qui quoi ce c ça cette est suis été être avoir ai as il elle on nous vous ils elles se s sur pour par avec dans mais ou où donc car très trop peu bien tout tous toute y lui leur leurs the and to of is it'.split(' '));
+/** Most used words in the patient's own notes and journal of the month (a mirror, not an analysis). */
+export function topWords(texts:readonly string[],n=5){const count=new Map<string,number>();for(const t of texts)for(const w of t.toLowerCase().normalize('NFC').split(/[^\p{L}’'-]+/u)){const word=w.replace(/^[’'-]+|[’'-]+$/g,'');if(word.length<4||STOP.has(word))continue;count.set(word,(count.get(word)??0)+1);}return [...count.entries()].filter(([,c])=>c>1).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,n).map(([w])=>w);}

@@ -29,7 +29,7 @@ export function readRoute(query:URLSearchParams):ProductRoute{
  if(view==='studio'&&section==='rooms'){const room=query.get('room');return {screen:'rooms',...(room&&careRooms.includes(room)?{room:room as CareRoom}:{})};}
  if(view==='studio'&&['atlas','letters','missions'].includes(section||''))return {screen:section as Screen};
  if(view==='home'&&['blueprint','support','navigator','vault'].includes(section||''))return {screen:section as Screen};
- if(view==='journey')return section==='journal'?{screen:'journal'}:{screen:'followup',section:section==='week'?'week':'overview'};
+ if(view==='journey')return section==='journal'?{screen:'journal'}:{screen:'followup',section:section==='week'?'week':section==='month'?'month':'overview'};
  if(view==='studio'){
   if(section==='thought'||section==='weekly')return {screen:section};
   if(section==='conversation')return {screen:'chat'};
