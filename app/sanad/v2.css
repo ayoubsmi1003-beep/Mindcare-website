@@ -239,3 +239,6 @@
 .v2-jar-add{display:flex;gap:8px;align-items:center}.v2-jar-add input{flex:1}
 .v2-prep .v2-cta{display:inline-flex;gap:8px;justify-content:center;align-items:center}
 .v2-dark-eyebrow svg{vertical-align:-2px}
+.sn-app[data-theme=night] .v2-welcome{background:linear-gradient(135deg,rgba(111,99,246,.38),rgba(63,185,140,.16));color:#F1EEFF}
+.sn-app[data-theme=night] .v2-welcome p{color:#D9D4F2}
+.sn-app[data-theme=night] .v2-pill-button{background:#F1EEFF;color:#1B1736}
