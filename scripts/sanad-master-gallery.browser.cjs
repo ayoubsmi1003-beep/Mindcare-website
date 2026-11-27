@@ -12,6 +12,7 @@ if(process.argv.includes('--index')){
 }
 // Capture only on an explicit invocation after root has frozen the candidate.
 if(!process.argv.includes('--capture')){console.log('Prepared 600-frame actual screen matrix. Run --capture after candidate freeze.');process.exit(0);}
+const hydrated=page=>page.waitForFunction(()=>{const a=document.querySelector('.sn-app');return !!a&&Object.keys(a).some(k=>k.startsWith('__react'));},null,{timeout:120000});
 (async()=>{
  const batch=process.argv.find(a=>a.startsWith('--locale='))?.split('=')[1];
  const locales=batch?[batch]:['fr','en','ar'];assert.ok(locales.every(v=>['fr','en','ar'].includes(v)));const requestedWidth=process.argv.find(a=>a.startsWith('--width='))?.split('=')[1],requestedTheme=process.argv.find(a=>a.startsWith('--theme='))?.split('=')[1],requestedScreen=process.argv.find(a=>a.startsWith('--screen='))?.split('=')[1];
@@ -20,7 +21,7 @@ if(!process.argv.includes('--capture')){console.log('Prepared 600-frame actual s
  try{for(const locale of locales)for(const theme of requestedTheme?[requestedTheme]:['light','night'])for(const width of requestedWidth?[Number(requestedWidth)]:[360,390,430,768,1440]){
   const context=await browser.newContext({storageState:'.superpowers/sdd/MASTER-TRANSFORMATION/browser-auth.json',viewport:{width,height:width>=768?1000:844},deviceScaleFactor:1}),p=await context.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(30000);
   for(const [name,view,section,eventType]of screens.filter(s=>!requestedScreen||s[0].startsWith(requestedScreen))){
-   const href=runtime.portal+'?'+new URLSearchParams({view,section});await p.goto(href,{waitUntil:'networkidle',timeout:120000});
+   const href=runtime.portal+'?'+new URLSearchParams({view,section});await p.goto(href,{waitUntil:'networkidle',timeout:120000}).then(()=>hydrated(p));
    // Language is actual local UI state. The profile button pushes settings without remounting the app.
    await p.locator('.mc-avatar').click();await p.locator('.sn-language select').selectOption(locale);
    if(await p.locator('.sn-app').getAttribute('data-theme')!==theme)await p.locator('.sn-appearance').click();
