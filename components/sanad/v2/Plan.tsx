@@ -2,7 +2,7 @@
 import {useState,type FormEvent} from 'react';
 import {motion} from 'motion/react';
 import {ArrowLeft,LifeBuoy,HeartHandshake,Check,Compass} from 'lucide-react';
-import {useDailyObservations} from '../useMasterData';
+import {useDailyObservations,useMasterData,mergeCurrentRecords} from '../useMasterData';
 import {useV2,haptic,spring,useCalm} from './ui';
 import {algiersDay,addDays,ownWarning} from '@/lib/sanad/v2/signals';
 
@@ -10,11 +10,17 @@ import {algiersDay,addDays,ownWarning} from '@/lib/sanad/v2/signals';
 const fields=['difficult','helps','supportPreferences','communication','doctorShouldKnow','goals'] as const;
 export function Plan({onHelp}:{onHelp:()=>void}){
  const {state,v,go,save,busy}=useV2(),calm=useCalm(),today=algiersDay();
- const mine=state.records.find(r=>r.kind==='blueprint'),doctor=state.records.filter(r=>r.kind==='carePlan'&&r.body.status!=='withdrawn').sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0];
+ // The saved plan lives in the settings scope (not in the bootstrap): load it like the navigator does, so a reload
+ // shows it and the next save revises it instead of creating a second plan.
+ const stored=useMasterData('settings',{kind:'blueprint'});
+ const mine=mergeCurrentRecords(state.records.filter(r=>r.kind==='blueprint'),stored.items)[0],doctor=state.records.filter(r=>r.kind==='carePlan'&&r.body.status!=='withdrawn').sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0];
  const obs=useDailyObservations(addDays(today,-41),today),warn=!obs.loading&&ownWarning(obs.daily,today);
- const [draft,setDraft]=useState<Record<string,string>>(()=>Object.fromEntries(fields.map(k=>[k,typeof mine?.body[k]==='string'?mine.body[k] as string:''])));
+ // Until the patient types, the form shows the saved plan as it arrives; once they type, their words win.
+ const [edits,setEdits]=useState<Record<string,string>|null>(null);
+ const draft=edits??Object.fromEntries(fields.map(k=>[k,typeof mine?.body[k]==='string'?mine.body[k] as string:'']));
+ const setDraft=(change:(d:Record<string,string>)=>Record<string,string>)=>setEdits(change(draft));
  const [saved,setSaved]=useState(false);
- async function submit(e:FormEvent){e.preventDefault();if(!fields.some(k=>draft[k]?.trim()))return;const body=Object.fromEntries(fields.map(k=>[k,(draft[k]??'').trim()]));if(await save('blueprint',body,mine)){setSaved(true);haptic(14);}}
+ async function submit(e:FormEvent){e.preventDefault();if(stored.loading&&!mine)return;if(!fields.some(k=>draft[k]?.trim()))return;const body=Object.fromEntries(fields.map(k=>[k,(draft[k]??'').trim()]));if(await save('blueprint',body,mine)){setSaved(true);haptic(14);}}
  return <form className="v2-page v2-plan" onSubmit={e=>void submit(e)}>
   <div className="v2-checkin-top"><button type="button" className="v2-round" aria-label={v('tabHome')} onClick={()=>go('today')}><ArrowLeft size={19}/></button><button type="button" className="v2-round" aria-label={v('ciHelpOpen')} onClick={onHelp}><LifeBuoy size={19}/></button></div>
   <header className="v2-title"><h1>{v('planTitle')}</h1><p className="v2-hint">{v('planIntro')}</p></header>

@@ -339,3 +339,5 @@
 .v2-login-stage{-webkit-mask-image:linear-gradient(to bottom,#07100f 78%,transparent 99%);mask-image:linear-gradient(to bottom,#07100f 78%,transparent 99%)}
 .v2-login-heads[data-dark] .v2-head-small{filter:drop-shadow(0 0 22px rgba(100,156,146,.42))}
 .sn-app .v2-goal h2{color:inherit}
+.v2-keep-moment{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:12px;padding:10px 16px;border-radius:999px;font-weight:650;font-size:calc(14px * var(--mc-size));color:var(--mc-primary);background:var(--mc-soft);transition:filter .16s}.v2-keep-moment:hover{filter:brightness(.97)}
+.v2-keep-moment{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:12px;padding:10px 16px;border-radius:999px;font-weight:650;font-size:calc(14px * var(--mc-size));color:var(--mc-primary);background:var(--mc-soft);transition:filter .16s}.v2-keep-moment:hover{filter:brightness(.97)}

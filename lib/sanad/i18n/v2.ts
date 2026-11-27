@@ -1,5 +1,5 @@
 export const v2Copy={
- tabHome:['Accueil','Home','الرئيسية'],tabThread:['Mon fil','My thread','مساري'],tabMeds:['Traitement','Treatment','العلاج'],tabClinic:['Cabinet','Clinic','العيادة'],add:['Ajouter','Add','إضافة'],
+ tabHome:['Accueil','Home','الرئيسية'],keepMoment:['Garder un moment','Keep a moment','احتفظ بلحظة'],keepDiscard:['Abandonner ce moment non enregistré ?','Discard this unsaved moment?','التخلي عن هذه اللحظة غير المحفوظة؟'],tabThread:['Mon fil','My thread','مساري'],tabMeds:['Traitement','Treatment','العلاج'],tabClinic:['Cabinet','Clinic','العيادة'],add:['Ajouter','Add','إضافة'],
  morning:['Bonjour','Good morning','صباح الخير'],afternoon:['Bon après-midi','Good afternoon','مساء الخير'],evening:['Bonsoir','Good evening','مساء الخير'],
  subtitle:['Votre espace entre deux séances.','Your space between two visits.','مساحتك بين موعدين.'],
  statCheckins:['Points cette semaine','Check-ins this week','نقاط هذا الأسبوع'],statSleep:['Sommeil moyen','Average sleep','متوسط النوم'],statVisit:['Prochaine séance','Next visit','الموعد القادم'],

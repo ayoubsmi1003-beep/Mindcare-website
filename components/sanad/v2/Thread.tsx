@@ -1,7 +1,9 @@
 'use client';
 import {useState} from 'react';
 import {motion} from 'motion/react';
-import {CalendarHeart,ClipboardCheck,Pill,Target,Sparkles,NotebookPen,MessageSquareQuote,ArrowRight,Moon} from 'lucide-react';
+import {CalendarHeart,ClipboardCheck,Pill,Target,Sparkles,NotebookPen,MessageSquareQuote,ArrowRight,Moon,Plus} from 'lucide-react';
+import {PersonalEventForm} from '../MasterJourney';
+import {ProductDialog} from '../ProductDialog';
 import {useMasterData,useDailyObservations,mergeCurrentRecords} from '../useMasterData';
 import {useV2,Stagger,item,useCalm,moodTone,type Mood} from './ui';
 import {algiersDay,addDays,thread,nextAppointment,moodLevel,lastDays,type ThreadItem} from '@/lib/sanad/v2/signals';
@@ -21,6 +23,9 @@ function WeekBars(){
 export function Thread(){
  const {state,v,locale,go}=useV2(),calmThread=useCalm(),today=algiersDay();
  const [lens,setLens]=useState<typeof lenses[number]>('all');
+ // « Mon fil » replaced the V1 events screen; recording a moment (life event, moment, victory, milestone) stays here.
+ const [keeping,setKeeping]=useState(false),[keepDirty,setKeepDirty]=useState(false);
+ const closeKeep=()=>{if(!keepDirty||window.confirm(v('keepDiscard'))){setKeeping(false);setKeepDirty(false);}};
  const from=addDays(today,-89),q={from,to:today};
  // one query per kind: dose rows would otherwise fill every page
  const parts=[useMasterData('journey',{...q,kind:'checkin'}),useMasterData('journey',{...q,kind:'journal'}),useMasterData('journey',{...q,kind:'personalEvent'}),useMasterData('journey',{...q,kind:'missionResponse'}),useMasterData('journey',{...q,kind:'adverse'}),useMasterData('cabinet',{...q,kind:'doctorNote'})];
@@ -31,7 +36,8 @@ export function Thread(){
  const fmt=(d:string,o:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat(locale==='ar'?'ar-DZ':locale==='en'?'en-GB':'fr-DZ',{timeZone:'Africa/Algiers',hourCycle:'h23',...o}).format(new Date(d.length===10?d+'T12:00:00+01:00':d));
  const describe=(i:ThreadItem)=>{const b=i.record.body;if(i.kind==='checkin'){const e=typeof b.emotion==='string'?v(`em_${b.emotion}` as V2Key):'';return [e,typeof b.sleepHours==='number'?`${new Intl.NumberFormat(locale).format(b.sleepHours)} h`:'' ,typeof b.effects==='string'?b.effects:''].filter(Boolean).join(' · ');}if(i.kind==='treatment')return `${String(b.dose||'')} · ${Array.isArray(b.schedule)?(b.schedule as string[]).join(' · '):''}`;if(i.kind==='missionResponse')return String(b.reflection||'');return i.detail;};
  return <div className="v2-page v2-thread">
-  <header className="v2-title"><span>{fmt(today,{day:'numeric',month:'long',year:'numeric'})}</span><h1>{v('threadTitle')}</h1><p className="v2-hint">{v('threadSub')}</p></header>
+  <header className="v2-title"><span>{fmt(today,{day:'numeric',month:'long',year:'numeric'})}</span><h1>{v('threadTitle')}</h1><p className="v2-hint">{v('threadSub')}</p><button type="button" className="v2-keep-moment" onClick={()=>setKeeping(true)}><Plus size={17} aria-hidden="true"/>{v('keepMoment')}</button></header>
+  {keeping&&<ProductDialog title={v('keepMoment')} locale={locale} onClose={closeKeep}><PersonalEventForm onDirty={setKeepDirty} onSaved={()=>{setKeepDirty(false);setKeeping(false);}}/></ProductDialog>}
   <button type="button" className="v2-month-cta" onClick={()=>{history.pushState(history.state,'','/sanad?view=journey&section=month');dispatchEvent(new PopStateEvent('popstate'));}}><span>✦</span><strong>{v('monthOpen')}</strong></button>
   <WeekBars/>
   <div className="v2-lenses" role="tablist">{lenses.map(k=><button key={k} type="button" role="tab" aria-selected={lens===k} onClick={()=>setLens(k)}>{v(`lens_${k}`)}</button>)}</div>
